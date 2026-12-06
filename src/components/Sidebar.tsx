@@ -26,11 +26,11 @@ const NAV_ITEMS: Array<{
   label: string;
   icon: typeof LayoutDashboard;
 }> = [
-  { id: 'dashboard', label: 'Painel do Dia', icon: LayoutDashboard },
-  { id: 'builder', label: 'Montar Escala', icon: CalendarCheck },
-  { id: 'personnel', label: 'Efetivo e Impedimentos', icon: Users },
-  { id: 'history', label: 'Histórico de Serviços', icon: History },
-  { id: 'settings', label: 'Postos e Dados Locais', icon: SlidersHorizontal },
+  { id: 'dashboard', label: 'Visão Geral', icon: LayoutDashboard },
+  { id: 'builder', label: 'Escala de Serviço', icon: CalendarCheck },
+  { id: 'personnel', label: 'Efetivo', icon: Users },
+  { id: 'history', label: 'Histórico', icon: History },
+  { id: 'settings', label: 'Configurações', icon: SlidersHorizontal },
 ];
 
 export function Sidebar({
@@ -110,10 +110,10 @@ export function Sidebar({
       <div className="px-5 py-4 border-t border-line text-xs text-ink-muted space-y-1">
         <div className="flex items-center gap-1.5 text-ink-secondary font-medium">
           <ClipboardList className="h-3.5 w-3.5 shrink-0" />
-          <span>Norma RISG (R-1)</span>
+          <span>Regulamento RISG</span>
         </div>
         <p className="leading-relaxed">
-          Dados armazenados localmente neste navegador. Faça backup periódico em JSON.
+          Conforme o R-1. Dados salvos localmente neste navegador; realize backup periódico em JSON.
         </p>
       </div>
     </div>

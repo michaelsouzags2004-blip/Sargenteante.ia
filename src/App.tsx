@@ -12,11 +12,11 @@ import { NavSection } from './types/roster';
 import { todayISO } from './utils/date';
 
 const SECTION_LABELS: Record<NavSection, string> = {
-  dashboard: 'Painel do Dia',
-  builder: 'Montar Escala',
-  personnel: 'Efetivo e Impedimentos',
-  history: 'Histórico de Serviços',
-  settings: 'Postos e Dados Locais',
+  dashboard: 'Visão Geral',
+  builder: 'Escala de Serviço',
+  personnel: 'Efetivo',
+  history: 'Histórico',
+  settings: 'Configurações',
 };
 
 interface ToastState {

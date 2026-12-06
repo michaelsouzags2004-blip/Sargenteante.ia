@@ -38,16 +38,21 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
         ) : (
           <Smartphone className="h-4 w-4 text-olive" />
         )}
-        <span>{isInstallable ? 'Instalar App' : 'Instalar no Celular / APK'}</span>
+        <span>Instalar Aplicativo</span>
       </button>
 
       {showGuide && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45">
           <div className="bg-surface border border-line rounded-md w-full max-w-md shadow-xl overflow-hidden">
             <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-              <h3 className="text-base font-display font-bold text-ink">
-                Instalar no Android ou Gerar APK
-              </h3>
+              <div>
+                <h3 className="text-base font-display font-bold text-ink">
+                  Instalar Aplicativo
+                </h3>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Acesso em tela cheia e funcionamento offline no dispositivo.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowGuide(false)}
@@ -61,7 +66,10 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
             <div className="p-5 space-y-4 text-sm text-ink-secondary">
               {isIOS ? (
                 <div className="space-y-2">
-                  <p className="font-semibold text-ink">No iPhone / iPad (Safari):</p>
+                  <div>
+                    <p className="font-semibold text-ink text-xs">iPhone e iPad</p>
+                    <p className="text-[11px] text-ink-muted">Instalação pelo navegador Safari.</p>
+                  </div>
                   <ol className="list-decimal list-inside space-y-1.5 text-xs leading-relaxed">
                     <li>Toque no botão <strong>Compartilhar</strong> na barra do Safari.</li>
                     <li>Role para baixo e toque em <strong>Adicionar à Tela de Início</strong>.</li>
@@ -71,30 +79,37 @@ export function PWAInstallButton({ compact = false }: PWAInstallButtonProps) {
               ) : (
                 <div className="space-y-3">
                   <div className="space-y-1.5">
-                    <p className="font-semibold text-ink text-xs">
-                      1. Instalar direto no Android (sem precisar de APK):
-                    </p>
+                    <div>
+                      <p className="font-semibold text-ink text-xs">
+                        Instalação Direta no Android
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        Funciona como aplicativo nativo, sem necessidade de arquivo APK.
+                      </p>
+                    </div>
                     <p className="text-xs leading-relaxed">
                       {isAndroid
-                        ? 'Toque no menu (⋮) do Chrome e escolha "Instalar aplicativo" ou "Adicionar à tela inicial". Ele funciona em tela cheia e 100% offline.'
-                        : 'Abra o link publicado no Chrome do celular Android, toque no menu (⋮) e escolha "Instalar aplicativo". Ele abre como app nativo e funciona 100% offline.'}
+                        ? 'Toque no menu do Chrome e selecione "Instalar aplicativo" ou "Adicionar à tela inicial".'
+                        : 'Abra o endereço publicado no Chrome do celular Android, toque no menu do navegador e selecione "Instalar aplicativo".'}
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-line space-y-1.5">
-                    <p className="font-semibold text-ink text-xs">
-                      2. Gerar arquivo .APK (Android):
-                    </p>
-                    <p className="text-xs leading-relaxed">
-                      Este app já está configurado como <strong>PWA completo</strong> (manifesto, ícones 192/512px e Service Worker offline) e também inclui <code>capacitor.config.ts</code>. Para baixar o arquivo <code>.apk</code> pronto:
-                    </p>
+                    <div>
+                      <p className="font-semibold text-ink text-xs">
+                        Pacote Android APK
+                      </p>
+                      <p className="text-[11px] text-ink-muted">
+                        O projeto inclui manifesto PWA, ícones, Service Worker e configuração Capacitor.
+                      </p>
+                    </div>
                     <ul className="list-disc list-inside space-y-1 text-xs leading-relaxed">
                       <li>
-                        <strong>Rápido (sem programar):</strong> publique o app, cole o link em{' '}
-                        <span className="font-mono text-ink">pwabuilder.com</span> e baixe o pacote Android (APK).
+                        <strong>Via PWABuilder:</strong> publique o aplicativo, informe o link em{' '}
+                        <span className="font-mono text-ink">pwabuilder.com</span> e gere o pacote Android APK.
                       </li>
                       <li>
-                        <strong>Offline nativo (Capacitor):</strong> exporte o projeto no computador com Android Studio e execute{' '}
+                        <strong>Via Capacitor:</strong> no computador com Android Studio, execute{' '}
                         <span className="font-mono text-ink">npx cap add android</span>.
                       </li>
                     </ul>

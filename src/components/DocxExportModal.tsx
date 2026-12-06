@@ -181,10 +181,10 @@ export function DocxExportModal({
                 id="docx-export-title"
                 className="text-base font-display font-bold text-ink truncate"
               >
-                Exportar Aditamento da Escala (.docx)
+                Exportar Aditamento
               </h2>
               <p className="text-xs text-ink-secondary truncate">
-                Escala de {formatDateBR(roster.date)} · Formato oficial de Aditamento ao Boletim Interno
+                Escala de {formatDateBR(roster.date)} · Modelo oficial para Word e PDF
               </p>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function DocxExportModal({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Nº do Aditamento
+                  Número do Aditamento
                 </label>
                 <input
                   type="text"
@@ -234,7 +234,7 @@ export function DocxExportModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Curso / Batalhão
+                  Curso ou Batalhão
                 </label>
                 <input
                   type="text"
@@ -246,7 +246,7 @@ export function DocxExportModal({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Companhia / Subunidade
+                  Subunidade
                 </label>
                 <input
                   type="text"
@@ -259,9 +259,14 @@ export function DocxExportModal({
             </div>
 
             <div className="p-3 rounded-md border border-line bg-surface space-y-2.5">
-              <p className="text-[11px] font-semibold text-ink-secondary">
-                Comandante da Companhia (Assinatura)
-              </p>
+              <div>
+                <p className="text-xs font-semibold text-ink">
+                  Assinatura do Comandante
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Dados exibidos no fechamento do documento oficial.
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <div className="sm:col-span-6">
                   <label className="block text-[11px] text-ink-muted mb-0.5">
@@ -296,13 +301,13 @@ export function DocxExportModal({
                     value={commanderRank}
                     onChange={(e) => setCommanderRank(e.target.value)}
                     placeholder="Cap"
-                    className="w-full px-2 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                   />
                 </div>
               </div>
               <div>
                 <label className="block text-[11px] text-ink-muted mb-0.5">
-                  Função (atualiza automático com a Cia)
+                  Função
                 </label>
                 <input
                   type="text"
@@ -311,6 +316,9 @@ export function DocxExportModal({
                   placeholder="Ex.: Cmt 3ª Cia C Bas"
                   className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">
+                  Atualizada automaticamente ao alterar a subunidade.
+                </p>
               </div>
             </div>
 
@@ -337,7 +345,7 @@ export function DocxExportModal({
                     onClick={() => setParte3(roster.notes || '- Sem alteração')}
                     className="text-[11px] font-medium text-olive hover:underline whitespace-nowrap"
                   >
-                    Usar obs. da escala
+                    Usar observação da escala
                   </button>
                 )}
               </div>
@@ -370,14 +378,18 @@ export function DocxExportModal({
                   className="mt-0.5 rounded border-line-strong text-olive focus:ring-olive"
                 />
                 <span>
-                  Incluir {emptySlotCount} vaga(s) descoberta(s) como linha(s) em branco na tabela
+                  Incluir {emptySlotCount}{' '}
+                  {emptySlotCount === 1
+                    ? 'vaga descoberta como linha em branco'
+                    : 'vagas descobertas como linhas em branco'}{' '}
+                  na tabela
                 </span>
               </label>
             )}
 
             <div className="p-3 rounded-md bg-surface border border-line text-[11px] text-ink-secondary leading-relaxed">
-              Cabeçalho institucional, Brasão, numeração sequencial base e dados do Comandante podem ser ajustados permanentemente na aba{' '}
-              <strong className="text-ink">Postos e Dados Locais</strong>.
+              Cabeçalho institucional, Brasão, numeração sequencial e assinatura padrão podem ser ajustados em{' '}
+              <strong className="text-ink">Configurações</strong>.
             </div>
           </div>
 
@@ -385,7 +397,7 @@ export function DocxExportModal({
           <div className="lg:col-span-7 p-4 sm:p-6 bg-surface-muted/80 overflow-y-auto">
             <div className="flex items-center justify-between mb-2.5">
               <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
-                Pré-visualização A4 (.docx)
+                Pré-visualização A4
               </span>
               <span className="text-[11px] font-mono text-ink-muted tabular-nums">
                 {tableRows.length} {tableRows.length === 1 ? 'linha' : 'linhas'} na tabela
@@ -526,7 +538,7 @@ export function DocxExportModal({
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-60 transition-colors"
           >
             <Printer className="h-4 w-4" />
-            <span>Imprimir / PDF</span>
+            <span>Imprimir ou PDF</span>
           </button>
           <button
             type="button"
@@ -539,7 +551,7 @@ export function DocxExportModal({
             ) : (
               <Download className="h-4 w-4" />
             )}
-            <span>{exporting ? 'Gerando .docx...' : 'Baixar Arquivo (.docx)'}</span>
+            <span>{exporting ? 'Gerando documento...' : 'Baixar Word'}</span>
           </button>
         </div>
       </div>

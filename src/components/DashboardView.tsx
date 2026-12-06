@@ -218,13 +218,13 @@ export function DashboardView({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-line">
         <div>
           <p className="text-xs text-ink-muted font-mono tabular-nums">
-            {formatLongDateBR(today)} · Interstício padrão {data.config.defaultIntersticioHours}h
+            {formatLongDateBR(today)} · Interstício padrão de {data.config.defaultIntersticioHours}h
           </p>
           <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
-            Painel da Sargenteação
+            Visão Geral
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Situação do efetivo da {data.config.companyName || 'Companhia'} e previsão das filas de folga.
+            Prontidão do efetivo da {data.config.companyName || 'Subunidade'}, previsão semanal e filas de folga.
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export function DashboardView({
             onClick={() => onOpenBuilderForDate(today)}
             className="px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
           >
-            {todayRoster ? 'Ver Escala de Hoje' : 'Montar Escala de Hoje'}
+            {todayRoster ? 'Escala de Hoje' : 'Montar Escala de Hoje'}
           </button>
           <button
             type="button"
@@ -255,11 +255,12 @@ export function DashboardView({
             <div>
               <p className="font-semibold text-ink">
                 {daysSinceBackup === null
-                  ? 'Nenhum backup local (.json) foi exportado ainda'
-                  : `Último backup local realizado há ${daysSinceBackup} dias`}
+                  ? 'Backup local pendente'
+                  : `Último backup realizado há ${daysSinceBackup} ${daysSinceBackup === 1 ? 'dia' : 'dias'}`}
               </p>
               <p className="text-ink-secondary mt-0.5">
-                Como os dados ficam salvos apenas neste navegador, salve uma cópia de segurança para não perder o histórico de {data.rosters.length} escala(s).
+                Os dados ficam armazenados apenas neste navegador. Salve uma cópia de segurança em JSON para preservar o histórico de{' '}
+                {data.rosters.length} {data.rosters.length === 1 ? 'escala' : 'escalas'}.
               </p>
             </div>
           </div>
@@ -269,7 +270,7 @@ export function DashboardView({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap self-start sm:self-center shrink-0"
           >
             <Download className="h-3.5 w-3.5" />
-            <span>Fazer Backup Agora (.json)</span>
+            <span>Exportar Backup</span>
           </button>
         </div>
       )}
@@ -281,12 +282,12 @@ export function DashboardView({
             <AlertTriangle className="h-5 w-5 text-alerta shrink-0 mt-0.5" />
             <div className="text-sm">
               <p className="font-semibold text-ink">
-                Previsão de retorno vencida para {expiredImpediments.length}{' '}
+                Retorno ao serviço vencido para {expiredImpediments.length}{' '}
                 {expiredImpediments.length === 1 ? 'militar' : 'militares'}
               </p>
               <p className="text-ink-secondary mt-0.5">
                 {expiredImpediments
-                  .map((p) => `${p.rank} ${p.warName} (retorno ${formatDateBR(p.returnDate)})`)
+                  .map((p) => `${p.rank} ${p.warName} — retorno em ${formatDateBR(p.returnDate)}`)
                   .join(' · ')}
               </p>
             </div>
@@ -306,7 +307,7 @@ export function DashboardView({
                 onClick={() => onNavigate('personnel')}
                 className="px-3 py-1.5 text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
               >
-                Revisar no Efetivo
+                Revisar Efetivo
               </button>
             )}
           </div>
@@ -335,56 +336,60 @@ export function DashboardView({
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-ink-muted">Aptos ao Serviço</p>
+          <p className="text-xs font-medium text-ink-muted">Aptos</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-olive">
             {aptoList.length}
           </p>
           <p className="mt-1 text-xs text-ink-secondary">
-            Elegíveis conforme graduação e folga
+            Prontos para concorrer à escala
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-ink-muted">Inaptos / Impedidos</p>
+          <p className="text-xs font-medium text-ink-muted">Impedidos</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-vermelha">
             {inaptoList.length}
           </p>
           <p className="mt-1 text-xs text-ink-secondary">
-            Bloqueados com etiqueta de motivo
+            Afastados com etiqueta ativa
           </p>
         </div>
 
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-ink-muted">Escalas Registradas</p>
+          <p className="text-xs font-medium text-ink-muted">Escalas Confirmadas</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-ink">
             {data.rosters.length}
           </p>
           <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums">
-            {latestRoster ? `Última em ${formatDateBR(latestRoster.date)}` : 'Nenhuma salva ainda'}
+            {latestRoster ? `Última em ${formatDateBR(latestRoster.date)}` : 'Nenhum registro'}
           </p>
         </div>
       </div>
 
       {/* Next 7 Days Quick Schedule Strip */}
       <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-olive" />
-            <h2 className="text-sm font-display font-semibold text-ink">
-              Agenda dos Próximos 7 Dias
-            </h2>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 text-olive" />
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Agenda dos Próximos 7 Dias
+              </h2>
+            </div>
+            <p className="text-xs text-ink-muted mt-0.5">
+              Selecione uma data para consultar ou montar a escala do dia.
+            </p>
           </div>
           {nextHoliday && (
             <span className="text-xs text-ink-secondary">
               Próximo feriado:{' '}
               <strong className="text-vermelha">
-                {nextHoliday.name} ({formatShortDateBR(nextHoliday.date)}
+                {nextHoliday.name} · {formatShortDateBR(nextHoliday.date)}
                 {nextHoliday.daysUntil === 0
                   ? ' · Hoje'
                   : nextHoliday.daysUntil === 1
                   ? ' · Amanhã'
-                  : ` · em ${nextHoliday.daysUntil}d`}
-                )
+                  : ` · em ${nextHoliday.daysUntil} dias`}
               </strong>
             </span>
           )}
@@ -424,13 +429,13 @@ export function DashboardView({
                   }`}
                 >
                   {day.holiday
-                    ? `Fer. ${day.holiday.name}`
+                    ? `Feriado · ${day.holiday.name}`
                     : day.scaleType === 'vermelha'
                     ? 'Vermelha'
                     : 'Branca'}
                 </p>
                 <p className="text-[10px] font-mono text-ink-muted mt-0.5 tabular-nums">
-                  {isSaved ? `Salva (${day.filledCount}/${day.totalSlots})` : 'Pendente'}
+                  {isSaved ? `Confirmada · ${day.filledCount}/${day.totalSlots}` : 'Pendente'}
                 </p>
               </button>
             );
@@ -444,12 +449,13 @@ export function DashboardView({
           <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-display font-semibold text-ink">
-                Quem está de Serviço Hoje ({formatDateBR(today)})
+                Serviço de Hoje
               </h2>
               <p className="text-xs text-ink-muted mt-0.5">
+                {formatDateBR(today)} ·{' '}
                 {todayRoster.scaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}
                 {todayRoster.isHoliday && todayRoster.holidayName
-                  ? ` · Feriado (${todayRoster.holidayName})`
+                  ? ` · Feriado: ${todayRoster.holidayName}`
                   : ''}
               </p>
             </div>
@@ -506,10 +512,15 @@ export function DashboardView({
       {/* Breakdown by rank */}
       {rankBreakdown.length > 0 && (
         <div className="bg-surface border border-line rounded-md p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-4 mb-3">
-            <h2 className="text-sm font-display font-semibold text-ink">
-              Prontidão por Graduação
-            </h2>
+          <div className="flex items-start justify-between gap-4 mb-3">
+            <div>
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Prontidão por Graduação
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Distribuição de militares aptos e impedidos por graduação ativa.
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => onNavigate('personnel')}
@@ -527,11 +538,15 @@ export function DashboardView({
               >
                 <p className="text-xs font-semibold text-ink">{item.rank}</p>
                 <div className="mt-1 flex items-center gap-2 text-xs font-mono tabular-nums">
-                  <span className="text-olive font-medium">{item.apto} aptos</span>
+                  <span className="text-olive font-medium">
+                    {item.apto} {item.apto === 1 ? 'apto' : 'aptos'}
+                  </span>
                   {item.inapto > 0 && (
                     <>
                       <span className="text-line-strong">·</span>
-                      <span className="text-vermelha font-medium">{item.inapto} imp.</span>
+                      <span className="text-vermelha font-medium">
+                        {item.inapto} {item.inapto === 1 ? 'inapto' : 'inaptos'}
+                      </span>
                     </>
                   )}
                 </div>
@@ -546,11 +561,12 @@ export function DashboardView({
         <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-display font-semibold text-ink">
-              Espelho da Fila de Folga (Mais Folgados)
+              Fila de Folga
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Referência: <span className="font-mono">{formatDateBR(referenceDate)}</span> (
-              {nextScaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}) · Apenas militares aptos
+              Militares aptos ordenados por maior tempo de folga para{' '}
+              <span className="font-mono">{formatDateBR(referenceDate)}</span> ·{' '}
+              {nextScaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}.
             </p>
           </div>
 
@@ -578,14 +594,14 @@ export function DashboardView({
           {/* Escala Branca Queue */}
           <div className="p-4 sm:p-5">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+              <div>
                 <span className="text-sm font-display font-semibold text-ink">
                   Escala Branca
                 </span>
-                <span className="text-xs text-ink-muted">· Dias úteis</span>
+                <p className="text-[11px] text-ink-muted">Serviços em dias úteis</p>
               </div>
               <span className="text-xs font-mono text-ink-muted tabular-nums">
-                Top {brancaQueue.length} na fila
+                {brancaQueue.length} primeiros
               </span>
             </div>
 
@@ -632,14 +648,14 @@ export function DashboardView({
                             )}
                             {metrics.lastBrancaDate && (
                               <span className="block text-[11px] text-ink-muted">
-                                últ. {formatDateBR(metrics.lastBrancaDate)}
+                                Últ. {formatDateBR(metrics.lastBrancaDate)}
                               </span>
                             )}
                           </td>
                           <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
                             {inIntersticio ? (
                               <span className="text-alerta font-medium">
-                                Retido ({metrics.minRestHours}h)
+                                Interstício · {metrics.minRestHours}h
                               </span>
                             ) : (
                               <span className="text-ink-secondary">
@@ -661,14 +677,14 @@ export function DashboardView({
           {/* Escala Vermelha Queue */}
           <div className="p-4 sm:p-5">
             <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
+              <div>
                 <span className="text-sm font-display font-semibold text-vermelha">
                   Escala Vermelha
                 </span>
-                <span className="text-xs text-ink-muted">· Finais de semana e feriados</span>
+                <p className="text-[11px] text-ink-muted">Finais de semana e feriados</p>
               </div>
               <span className="text-xs font-mono text-ink-muted tabular-nums">
-                Top {vermelhaQueue.length} na fila
+                {vermelhaQueue.length} primeiros
               </span>
             </div>
 
@@ -715,14 +731,14 @@ export function DashboardView({
                             )}
                             {metrics.lastVermelhaDate && (
                               <span className="block text-[11px] text-ink-muted">
-                                últ. {formatDateBR(metrics.lastVermelhaDate)}
+                                Últ. {formatDateBR(metrics.lastVermelhaDate)}
                               </span>
                             )}
                           </td>
                           <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
                             {inIntersticio ? (
                               <span className="text-alerta font-medium">
-                                Retido ({metrics.minRestHours}h)
+                                Interstício · {metrics.minRestHours}h
                               </span>
                             ) : (
                               <span className="text-ink-secondary">
@@ -747,12 +763,20 @@ export function DashboardView({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
         {/* Inaptos / Impedimentos */}
         <section className="bg-surface border border-line rounded-md flex flex-col">
-          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <UserX className="h-4 w-4 text-vermelha shrink-0" />
-              <h2 className="text-sm font-display font-semibold text-ink">
-                Militares Inaptos para o Serviço ({inaptoList.length})
-              </h2>
+          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <UserX className="h-4 w-4 text-vermelha shrink-0" />
+                <h2 className="text-sm font-display font-semibold text-ink">
+                  Militares Impedidos
+                </h2>
+                <span className="px-1.5 py-0.5 rounded bg-vermelha-soft text-vermelha text-[11px] font-mono font-semibold tabular-nums">
+                  {inaptoList.length}
+                </span>
+              </div>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Afastados ou com restrição ativa no efetivo.
+              </p>
             </div>
             <button
               type="button"
@@ -808,7 +832,7 @@ export function DashboardView({
                                 }`}
                               >
                                 · Retorno {formatDateBR(person.returnDate)}
-                                {m?.isReturnDatePassed ? ' (vencido)' : ''}
+                                {m?.isReturnDatePassed ? ' · Vencido' : ''}
                               </span>
                             )}
                           </div>
@@ -852,19 +876,24 @@ export function DashboardView({
 
         {/* Latest Confirmed Roster */}
         <section className="bg-surface border border-line rounded-md flex flex-col">
-          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <ClipboardCheck className="h-4 w-4 text-olive shrink-0" />
-              <h2 className="text-sm font-display font-semibold text-ink">
-                Última Escala Confirmada
-              </h2>
+          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-start justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <ClipboardCheck className="h-4 w-4 text-olive shrink-0" />
+                <h2 className="text-sm font-display font-semibold text-ink">
+                  Última Escala Confirmada
+                </h2>
+              </div>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Resumo da escala mais recente salva no histórico.
+              </p>
             </div>
             <button
               type="button"
               onClick={() => onNavigate('history')}
               className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
             >
-              Histórico completo
+              Ver histórico
             </button>
           </div>
 
@@ -914,7 +943,7 @@ export function DashboardView({
                     onClick={() => onOpenBuilderForDate(latestRoster.date)}
                     className="px-2.5 py-1 text-xs font-medium border border-line rounded text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
                   >
-                    Abrir / Editar
+                    Editar Escala
                   </button>
                 </div>
 
