@@ -10,6 +10,19 @@ import {
   PostTemplate,
   RankOption,
 } from '../types/roster';
+import {
+  BulkImportResult,
+  BulkImportStrategy,
+  mergeImportedPersonnel,
+} from '../utils/personnelImport';
+
+export type BulkPersonnelAction =
+  | { type: 'add_tags'; tagIds: string[]; note?: string; returnDate?: string }
+  | { type: 'remove_tags'; tagIds: string[] }
+  | { type: 'set_apto' }
+  | { type: 'set_platoon'; platoon: string }
+  | { type: 'set_rank'; rank: string }
+  | { type: 'delete' };
 
 const STORAGE_KEY = 'sargenteacao_app_v1';
 
@@ -162,6 +175,137 @@ export function useSargenteacaoStore() {
           ),
         };
       });
+    },
+    []
+  );
+
+  const bulkImportPersonnel = useCallback(
+    (incoming: Personnel[], strategy: BulkImportStrategy): BulkImportResult => {
+      const preview = mergeImportedPersonnel(data.personnel, incoming, strategy, data.tags);
+      setData((prev) => {
+        const { nextPersonnel } = mergeImportedPersonnel(
+          prev.personnel,
+          incoming,
+          strategy,
+          prev.tags
+        );
+        return {
+          ...prev,
+          personnel: nextPersonnel,
+        };
+      });
+      return preview.result;
+    },
+    [data.personnel, data.tags]
+  );
+
+  const bulkUpdatePersonnel = useCallback(
+    (ids: string[], action: BulkPersonnelAction) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+
+      setData((prev) => {
+        if (action.type === 'delete') {
+          return {
+            ...prev,
+            personnel: prev.personnel.filter((p) => !idSet.has(p.id)),
+          };
+        }
+
+        const tagMap = new Map(prev.tags.map((t) => [t.id, t]));
+
+        return {
+          ...prev,
+          personnel: prev.personnel.map((p) => {
+            if (!idSet.has(p.id)) return p;
+
+            switch (action.type) {
+              case 'add_tags': {
+                const nextTags = Array.from(new Set([...p.impedimentTagIds, ...action.tagIds]));
+                const hasTotalBlock = nextTags.some((tid) => {
+                  const tag = tagMap.get(tid);
+                  return tag && tag.scope !== 'custom_posts';
+                });
+                const nextStatus = hasTotalBlock ? 'inapto' : p.status;
+                return {
+                  ...p,
+                  status: nextStatus,
+                  impedimentTagIds: nextTags,
+                  impedimentNote:
+                    action.note !== undefined && action.note.trim()
+                      ? action.note.trim()
+                      : p.impedimentNote,
+                  returnDate:
+                    nextStatus === 'inapto' && action.returnDate
+                      ? action.returnDate
+                      : p.returnDate,
+                };
+              }
+              case 'remove_tags': {
+                const removeSet = new Set(action.tagIds);
+                const nextTags = p.impedimentTagIds.filter((tid) => !removeSet.has(tid));
+                const hasTotalBlock = nextTags.some((tid) => {
+                  const tag = tagMap.get(tid);
+                  return tag && tag.scope !== 'custom_posts';
+                });
+                const nextStatus = hasTotalBlock ? 'inapto' : 'apto';
+                return {
+                  ...p,
+                  status: nextStatus,
+                  impedimentTagIds: nextTags,
+                  returnDate: nextStatus === 'inapto' ? p.returnDate : undefined,
+                };
+              }
+              case 'set_apto': {
+                const keptCustomTags = p.impedimentTagIds.filter((tid) => {
+                  const tag = tagMap.get(tid);
+                  return tag && tag.scope === 'custom_posts';
+                });
+                return {
+                  ...p,
+                  status: 'apto',
+                  impedimentTagIds: keptCustomTags,
+                  returnDate: undefined,
+                };
+              }
+              case 'set_platoon': {
+                const platoon = action.platoon.trim();
+                return platoon ? { ...p, platoon } : p;
+              }
+              case 'set_rank': {
+                return action.rank ? { ...p, rank: action.rank } : p;
+              }
+            }
+          }),
+        };
+      });
+    },
+    []
+  );
+
+  const updatePersonnelInitialDates = useCallback(
+    (
+      id: string,
+      dates: { initialLastBrancaDate?: string; initialLastVermelhaDate?: string }
+    ) => {
+      setData((prev) => ({
+        ...prev,
+        personnel: prev.personnel.map((p) =>
+          p.id === id
+            ? {
+                ...p,
+                initialLastBrancaDate:
+                  dates.initialLastBrancaDate !== undefined
+                    ? dates.initialLastBrancaDate || undefined
+                    : p.initialLastBrancaDate,
+                initialLastVermelhaDate:
+                  dates.initialLastVermelhaDate !== undefined
+                    ? dates.initialLastVermelhaDate || undefined
+                    : p.initialLastVermelhaDate,
+              }
+            : p
+        ),
+      }));
     },
     []
   );
@@ -364,6 +508,9 @@ export function useSargenteacaoStore() {
     upsertPersonnel,
     deletePersonnel,
     updatePersonnelReadiness,
+    bulkImportPersonnel,
+    bulkUpdatePersonnel,
+    updatePersonnelInitialDates,
     upsertTag,
     deleteTag,
     upsertPostTemplate,

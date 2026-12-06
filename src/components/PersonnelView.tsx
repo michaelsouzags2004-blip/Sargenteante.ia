@@ -1,16 +1,21 @@
 import {
+  AlertTriangle,
+  CalendarClock,
+  CheckSquare,
   FileText,
   Pencil,
   Plus,
   Search,
   Tag,
   Trash2,
+  Upload,
   UserCheck,
   UserPlus,
   UserX,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { BulkPersonnelAction } from '../hooks/useSargenteacaoStore';
 import {
   AppData,
   ImpedimentTag,
@@ -21,11 +26,17 @@ import {
 } from '../types/roster';
 import { formatDateBR, todayISO } from '../utils/date';
 import {
+  BulkImportResult,
+  BulkImportStrategy,
+  findDuplicatePersonnel,
+} from '../utils/personnelImport';
+import {
   computeAllMetrics,
   getAllRanks,
   getPersonReadinessMode,
   getRankOrder,
 } from '../utils/risgEngine';
+import { BatchImportModal } from './BatchImportModal';
 import { ImpedimentTagBadge } from './ImpedimentTagBadge';
 
 interface PersonnelViewProps {
@@ -38,6 +49,15 @@ interface PersonnelViewProps {
     tagIds: string[],
     note?: string,
     returnDate?: string
+  ) => void;
+  onBulkImportPersonnel: (
+    incoming: Personnel[],
+    strategy: BulkImportStrategy
+  ) => BulkImportResult;
+  onBulkUpdatePersonnel: (ids: string[], action: BulkPersonnelAction) => void;
+  onUpdateInitialDates: (
+    id: string,
+    dates: { initialLastBrancaDate?: string; initialLastVermelhaDate?: string }
   ) => void;
   onUpsertTag: (tag: ImpedimentTag) => void;
   onNotify: (message: string, tone?: 'success' | 'warning') => void;
@@ -53,11 +73,25 @@ const TONE_OPTIONS: Array<{ value: TagTone; label: string }> = [
   { value: 'slate', label: 'Cinza (CNA / Outros)' },
 ];
 
+const DEFAULT_PLATOON_SUGGESTIONS = ['1º Pel', '2º Pel', '3º Pel', 'Pel Ap', 'Cmdo', 'C BAS'];
+
+function incrementNumberString(raw: string): string {
+  const trimmed = raw.trim();
+  const match = trimmed.match(/^(.*?)(\d+)$/);
+  if (!match) return '';
+  const [, prefix, digits] = match;
+  const next = String(parseInt(digits, 10) + 1).padStart(digits.length, '0');
+  return `${prefix}${next}`;
+}
+
 export function PersonnelView({
   data,
   onUpsertPersonnel,
   onDeletePersonnel,
   onUpdateReadiness,
+  onBulkImportPersonnel,
+  onBulkUpdatePersonnel,
+  onUpdateInitialDates,
   onUpsertTag,
   onNotify,
 }: PersonnelViewProps) {
@@ -65,10 +99,13 @@ export function PersonnelView({
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'apto' | 'inapto'>('all');
   const [rankFilter, setRankFilter] = useState<string>('ALL');
+  const [platoonFilter, setPlatoonFilter] = useState<string>('ALL');
   const [tagFilter, setTagFilter] = useState<string>('ALL');
 
-  // Modals
+  // Modals & Modes
   const [formOpen, setFormOpen] = useState(false);
+  const [batchImportOpen, setBatchImportOpen] = useState(false);
+  const [quickFolgaMode, setQuickFolgaMode] = useState(false);
   const [editingPerson, setEditingPerson] = useState<Personnel | null>(null);
   const [readinessTarget, setReadinessTarget] = useState<Personnel | null>(null);
   const [historyTarget, setHistoryTarget] = useState<Personnel | null>(null);
@@ -80,8 +117,22 @@ export function PersonnelView({
   const [fWarName, setFWarName] = useState('');
   const [fFullName, setFFullName] = useState('');
   const [fPlatoon, setFPlatoon] = useState('1º Pel');
+  const [fTagIds, setFTagIds] = useState<string[]>([]);
   const [fInitialBranca, setFInitialBranca] = useState('');
   const [fInitialVermelha, setFInitialVermelha] = useState('');
+  const [sessionAddedCount, setSessionAddedCount] = useState(0);
+  const warNameInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Multi-select Bulk Actions State
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkPanel, setBulkPanel] = useState<
+    null | 'add_tags' | 'remove_tags' | 'platoon' | 'rank' | 'delete'
+  >(null);
+  const [bulkTagIds, setBulkTagIds] = useState<string[]>([]);
+  const [bulkNote, setBulkNote] = useState('');
+  const [bulkReturnDate, setBulkReturnDate] = useState('');
+  const [bulkPlatoon, setBulkPlatoon] = useState('');
+  const [bulkRank, setBulkRank] = useState('');
 
   // Readiness / Impediment Modal State
   const [rStatus, setRStatus] = useState<ReadinessStatus>('inapto');
@@ -99,6 +150,20 @@ export function PersonnelView({
     [data.config.ranks]
   );
   const tagMap = useMemo(() => new Map(data.tags.map((t) => [t.id, t])), [data.tags]);
+
+  const existingPlatoons = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of data.personnel) {
+      if (p.active && p.platoon.trim()) set.add(p.platoon.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [data.personnel]);
+
+  const platoonSuggestions = useMemo(() => {
+    const set = new Set<string>(existingPlatoons);
+    for (const pl of DEFAULT_PLATOON_SUGGESTIONS) set.add(pl);
+    return Array.from(set);
+  }, [existingPlatoons]);
 
   const allKnownPostNames = useMemo(() => {
     const set = new Set<string>();
@@ -121,6 +186,7 @@ export function PersonnelView({
       .filter((p) => {
         if (statusFilter !== 'all' && p.status !== statusFilter) return false;
         if (rankFilter !== 'ALL' && p.rank !== rankFilter) return false;
+        if (platoonFilter !== 'ALL' && p.platoon !== platoonFilter) return false;
         if (tagFilter !== 'ALL') {
           if (!p.impedimentTagIds.includes(tagFilter)) return false;
         }
@@ -145,20 +211,73 @@ export function PersonnelView({
         if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) return numA - numB;
         return a.warName.localeCompare(b.warName, 'pt-BR');
       });
-  }, [data.personnel, data.config.ranks, search, statusFilter, rankFilter, tagFilter]);
+  }, [data.personnel, data.config.ranks, search, statusFilter, rankFilter, platoonFilter, tagFilter]);
+
+  const activeIdSet = useMemo(
+    () => new Set(data.personnel.filter((p) => p.active).map((p) => p.id)),
+    [data.personnel]
+  );
+
+  const validSelectedIds = useMemo(
+    () => selectedIds.filter((id) => activeIdSet.has(id)),
+    [selectedIds, activeIdSet]
+  );
+  const selectedIdSet = useMemo(() => new Set(validSelectedIds), [validSelectedIds]);
+
+  const allFilteredSelected =
+    filteredPersonnel.length > 0 &&
+    filteredPersonnel.every((p) => selectedIdSet.has(p.id));
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const toggleSelectAllFiltered = () => {
+    if (allFilteredSelected) {
+      const filteredSet = new Set(filteredPersonnel.map((p) => p.id));
+      setSelectedIds((prev) => prev.filter((id) => !filteredSet.has(id)));
+    } else {
+      setSelectedIds((prev) =>
+        Array.from(new Set([...prev, ...filteredPersonnel.map((p) => p.id)]))
+      );
+    }
+  };
+
+  const clearSelection = () => {
+    setSelectedIds([]);
+    setBulkPanel(null);
+    setBulkTagIds([]);
+    setBulkNote('');
+    setBulkReturnDate('');
+    setBulkPlatoon('');
+  };
 
   const aptoTotal = data.personnel.filter((p) => p.active && p.status === 'apto').length;
   const inaptoTotal = data.personnel.filter((p) => p.active && p.status === 'inapto').length;
 
+  // Duplicate check for add/edit modal
+  const duplicateMatch = useMemo(() => {
+    if (!formOpen) return undefined;
+    if (!fNumber.trim() && !fWarName.trim()) return undefined;
+    return findDuplicatePersonnel(
+      { number: fNumber, warName: fWarName, id: editingPerson?.id },
+      data.personnel
+    );
+  }, [formOpen, fNumber, fWarName, editingPerson, data.personnel]);
+
   const openAddModal = () => {
     setEditingPerson(null);
     setFNumber('');
-    setFRank(allRanks[allRanks.length - 1]?.code || 'Sd EV');
+    setFRank(allRanks[0]?.code || 'Sd EV');
     setFWarName('');
     setFFullName('');
-    setFPlatoon('1º Pel');
+    setFPlatoon(existingPlatoons[0] || '1º Pel');
+    setFTagIds([]);
     setFInitialBranca('');
     setFInitialVermelha('');
+    setSessionAddedCount(0);
     setFormOpen(true);
   };
 
@@ -169,15 +288,29 @@ export function PersonnelView({
     setFWarName(person.warName);
     setFFullName(person.fullName || '');
     setFPlatoon(person.platoon);
+    setFTagIds([...person.impedimentTagIds]);
     setFInitialBranca(person.initialLastBrancaDate || '');
     setFInitialVermelha(person.initialLastVermelhaDate || '');
+    setSessionAddedCount(0);
     setFormOpen(true);
   };
 
-  const handleSubmitPerson = (e: React.FormEvent) => {
-    e.preventDefault();
+  const savePersonFromForm = (keepOpenForNext: boolean) => {
     const warName = fWarName.trim();
     if (!warName) return;
+
+    const hasTotalBlock = fTagIds.some((tid) => {
+      const t = tagMap.get(tid);
+      return t && t.scope !== 'custom_posts';
+    });
+
+    const resolvedStatus: ReadinessStatus = hasTotalBlock
+      ? 'inapto'
+      : editingPerson
+      ? editingPerson.status === 'inapto' && fTagIds.length === 0
+        ? 'apto'
+        : editingPerson.status
+      : 'apto';
 
     const person: Personnel = editingPerson
       ? {
@@ -187,6 +320,8 @@ export function PersonnelView({
           warName,
           fullName: fFullName.trim() || undefined,
           platoon: fPlatoon.trim() || 'SU',
+          status: resolvedStatus,
+          impedimentTagIds: [...fTagIds],
           initialLastBrancaDate: fInitialBranca || undefined,
           initialLastVermelhaDate: fInitialVermelha || undefined,
         }
@@ -197,20 +332,111 @@ export function PersonnelView({
           warName,
           fullName: fFullName.trim() || undefined,
           platoon: fPlatoon.trim() || 'SU',
-          status: 'apto',
-          impedimentTagIds: [],
+          status: resolvedStatus,
+          impedimentTagIds: [...fTagIds],
           initialLastBrancaDate: fInitialBranca || undefined,
           initialLastVermelhaDate: fInitialVermelha || undefined,
           active: true,
         };
 
     onUpsertPersonnel(person);
+
+    if (keepOpenForNext && !editingPerson) {
+      setSessionAddedCount((c) => c + 1);
+      setFNumber((prev) => incrementNumberString(prev));
+      setFWarName('');
+      setFFullName('');
+      // Keep structural per-service tags (e.g. SEG MASC / SEG FEM) for rapid batch entry
+      setFTagIds((prev) =>
+        prev.filter((tid) => {
+          const t = tagMap.get(tid);
+          return t && t.scope === 'custom_posts';
+        })
+      );
+      setFInitialBranca('');
+      setFInitialVermelha('');
+      onNotify(`${person.rank} ${person.warName} cadastrado. Pronto para o próximo.`);
+      window.setTimeout(() => warNameInputRef.current?.focus(), 0);
+      return;
+    }
+
     setFormOpen(false);
     onNotify(
       editingPerson
         ? `Dados de ${person.rank} ${person.warName} atualizados.`
         : `${person.rank} ${person.warName} adicionado ao efetivo.`
     );
+  };
+
+  const handleSubmitPerson = (e: React.FormEvent) => {
+    e.preventDefault();
+    savePersonFromForm(false);
+  };
+
+  const handleApplyBulkAction = () => {
+    const count = validSelectedIds.length;
+    if (count === 0 || !bulkPanel) return;
+
+    if (bulkPanel === 'add_tags') {
+      if (bulkTagIds.length === 0) {
+        onNotify('Selecione ao menos uma etiqueta para aplicar.', 'warning');
+        return;
+      }
+      onBulkUpdatePersonnel(validSelectedIds, {
+        type: 'add_tags',
+        tagIds: bulkTagIds,
+        note: bulkNote,
+        returnDate: bulkReturnDate || undefined,
+      });
+      onNotify(`Etiqueta(s) aplicada(s) em ${count} militar(es).`);
+      clearSelection();
+      return;
+    }
+
+    if (bulkPanel === 'remove_tags') {
+      if (bulkTagIds.length === 0) {
+        onNotify('Selecione ao menos uma etiqueta para remover.', 'warning');
+        return;
+      }
+      onBulkUpdatePersonnel(validSelectedIds, {
+        type: 'remove_tags',
+        tagIds: bulkTagIds,
+      });
+      onNotify(`Etiqueta(s) removida(s) de ${count} militar(es).`);
+      clearSelection();
+      return;
+    }
+
+    if (bulkPanel === 'platoon') {
+      if (!bulkPlatoon.trim()) {
+        onNotify('Informe o pelotão/fração de destino.', 'warning');
+        return;
+      }
+      onBulkUpdatePersonnel(validSelectedIds, {
+        type: 'set_platoon',
+        platoon: bulkPlatoon.trim(),
+      });
+      onNotify(`${count} militar(es) movido(s) para "${bulkPlatoon.trim()}".`);
+      clearSelection();
+      return;
+    }
+
+    if (bulkPanel === 'rank') {
+      if (!bulkRank) return;
+      onBulkUpdatePersonnel(validSelectedIds, {
+        type: 'set_rank',
+        rank: bulkRank,
+      });
+      onNotify(`Graduação de ${count} militar(es) alterada para ${bulkRank}.`);
+      clearSelection();
+      return;
+    }
+
+    if (bulkPanel === 'delete') {
+      onBulkUpdatePersonnel(validSelectedIds, { type: 'delete' });
+      onNotify(`${count} militar(es) removido(s) do efetivo.`);
+      clearSelection();
+    }
   };
 
   const openReadinessModal = (person: Personnel) => {
@@ -306,18 +532,43 @@ export function PersonnelView({
             Efetivo e Impedimentos
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Controle quem está pronto para a escala e aplique etiquetas nos militares inaptos para registrar o motivo.
+            Controle quem está pronto para a escala, importe efetivos em lote e gerencie etiquetas ou folgas iniciais.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0"
-        >
-          <UserPlus className="h-4 w-4" />
-          <span>Cadastrar Militar</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setQuickFolgaMode((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap ${
+              quickFolgaMode
+                ? 'bg-olive-soft border-olive text-olive'
+                : 'bg-surface border-line text-ink-secondary hover:text-ink hover:bg-surface-muted'
+            }`}
+            title="Editar datas iniciais de última Branca e Vermelha direto na tabela"
+          >
+            <CalendarClock className="h-4 w-4" />
+            <span>{quickFolgaMode ? 'Sair Migração Folgas' : 'Migrar Folgas'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setBatchImportOpen(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md border border-olive/35 bg-olive-soft/70 text-olive hover:bg-olive-soft transition-colors whitespace-nowrap"
+          >
+            <Upload className="h-4 w-4" />
+            <span>Importar em Lote</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>Cadastrar Militar</span>
+          </button>
+        </div>
       </div>
 
       {/* Filters Toolbar */}
@@ -373,6 +624,22 @@ export function PersonnelView({
             ))}
           </select>
 
+          {existingPlatoons.length > 1 && (
+            <select
+              value={platoonFilter}
+              onChange={(e) => setPlatoonFilter(e.target.value)}
+              aria-label="Filtrar por pelotão"
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+            >
+              <option value="ALL">Todos pelotões</option>
+              {existingPlatoons.map((pl) => (
+                <option key={pl} value={pl}>
+                  {pl}
+                </option>
+              ))}
+            </select>
+          )}
+
           <select
             value={tagFilter}
             onChange={(e) => setTagFilter(e.target.value)}
@@ -389,6 +656,261 @@ export function PersonnelView({
         </div>
       </div>
 
+      {/* Quick Initial Folga Migration Mode Banner */}
+      {quickFolgaMode && (
+        <div className="p-3.5 rounded-md bg-olive-soft/75 border border-olive/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-start gap-2 text-ink">
+            <CalendarClock className="h-4 w-4 text-olive shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold">Modo de Migração Rápida de Folgas Iniciais ativo</p>
+              <p className="text-ink-secondary mt-0.5">
+                Preencha a data do último serviço Branca e Vermelha diretamente nas colunas da tabela. Cada alteração é salva automaticamente e recalcula a folga na hora.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQuickFolgaMode(false)}
+            className="px-3 py-1.5 text-xs font-semibold rounded bg-olive text-white hover:bg-olive-hover whitespace-nowrap self-start sm:self-center"
+          >
+            Concluir Migração
+          </button>
+        </div>
+      )}
+
+      {/* Bulk Selection Action Toolbar */}
+      {validSelectedIds.length > 0 && (
+        <div className="bg-ink text-white rounded-md p-3.5 shadow-md space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <CheckSquare className="h-4 w-4 text-emerald-400 shrink-0" />
+              <span className="font-semibold">
+                {validSelectedIds.length} militar{validSelectedIds.length === 1 ? '' : 'es'}{' '}
+                selecionado{validSelectedIds.length === 1 ? '' : 's'}
+              </span>
+              <button
+                type="button"
+                onClick={clearSelection}
+                className="text-white/70 hover:text-white underline ml-1"
+              >
+                Limpar seleção
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkTagIds([]);
+                  setBulkNote('');
+                  setBulkReturnDate('');
+                  setBulkPanel(bulkPanel === 'add_tags' ? null : 'add_tags');
+                }}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                  bulkPanel === 'add_tags'
+                    ? 'bg-white text-ink border-white'
+                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+                }`}
+              >
+                + Aplicar Etiqueta
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkTagIds([]);
+                  setBulkPanel(bulkPanel === 'remove_tags' ? null : 'remove_tags');
+                }}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                  bulkPanel === 'remove_tags'
+                    ? 'bg-white text-ink border-white'
+                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+                }`}
+              >
+                - Remover Etiqueta
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const count = validSelectedIds.length;
+                  onBulkUpdatePersonnel(validSelectedIds, { type: 'set_apto' });
+                  onNotify(`${count} militar(es) retornado(s) para APTO ao serviço.`);
+                  clearSelection();
+                }}
+                className="px-2.5 py-1.5 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
+              >
+                Marcar Aptos
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkPlatoon(existingPlatoons[0] || '');
+                  setBulkPanel(bulkPanel === 'platoon' ? null : 'platoon');
+                }}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                  bulkPanel === 'platoon'
+                    ? 'bg-white text-ink border-white'
+                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+                }`}
+              >
+                Trocar Pelotão
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBulkRank(allRanks[0]?.code || 'Sd EV');
+                  setBulkPanel(bulkPanel === 'rank' ? null : 'rank');
+                }}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                  bulkPanel === 'rank'
+                    ? 'bg-white text-ink border-white'
+                    : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
+                }`}
+              >
+                Trocar Graduação
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPanel(bulkPanel === 'delete' ? null : 'delete')}
+                className={`px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                  bulkPanel === 'delete'
+                    ? 'bg-vermelha text-white border-vermelha'
+                    : 'bg-vermelha/80 text-white border-vermelha hover:bg-vermelha'
+                }`}
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+
+          {/* Bulk Sub-panel */}
+          {bulkPanel && (
+            <div className="pt-3 border-t border-white/15 space-y-2.5">
+              {(bulkPanel === 'add_tags' || bulkPanel === 'remove_tags') && (
+                <>
+                  <p className="text-xs text-white/85">
+                    {bulkPanel === 'add_tags'
+                      ? 'Escolha as etiquetas para aplicar em todos os militares selecionados:'
+                      : 'Escolha as etiquetas para remover de todos os militares selecionados:'}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.tags.map((tag) => {
+                      const active = bulkTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() =>
+                            setBulkTagIds((prev) =>
+                              active ? prev.filter((id) => id !== tag.id) : [...prev, tag.id]
+                            )
+                          }
+                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                            active
+                              ? 'bg-emerald-500 text-white border-emerald-400'
+                              : 'bg-white/10 text-white/85 border-white/20 hover:bg-white/20'
+                          }`}
+                        >
+                          {active ? '✓ ' : ''}
+                          {tag.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {bulkPanel === 'add_tags' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={bulkNote}
+                        onChange={(e) => setBulkNote(e.target.value)}
+                        placeholder="Observação / Documento opcional (ex.: BI nº 45)"
+                        className="px-2.5 py-1.5 text-xs rounded bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-white"
+                      />
+                      <input
+                        type="date"
+                        value={bulkReturnDate}
+                        onChange={(e) => setBulkReturnDate(e.target.value)}
+                        title="Previsão de retorno (opcional)"
+                        className="px-2.5 py-1.5 text-xs font-mono rounded bg-white/10 border border-white/20 text-white focus:outline-none focus:border-white"
+                      />
+                    </div>
+                  )}
+                </>
+              )}
+
+              {bulkPanel === 'platoon' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    list="platoon-suggestions"
+                    value={bulkPlatoon}
+                    onChange={(e) => setBulkPlatoon(e.target.value)}
+                    placeholder="Novo Pelotão / Fração (ex.: 2º Pel)"
+                    className="flex-1 min-w-[200px] px-2.5 py-1.5 text-xs rounded bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-white"
+                  />
+                </div>
+              )}
+
+              {bulkPanel === 'rank' && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={bulkRank}
+                    onChange={(e) => setBulkRank(e.target.value)}
+                    className="px-2.5 py-1.5 text-xs rounded bg-surface text-ink border border-line focus:outline-none"
+                  >
+                    {allRanks.map((r) => (
+                      <option key={r.code} value={r.code}>
+                        {r.code} — {r.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {bulkPanel === 'delete' && (
+                <p className="text-xs text-red-200">
+                  Tem certeza que deseja remover permanentemente os{' '}
+                  <strong>{validSelectedIds.length}</strong> militares selecionados do efetivo?
+                </p>
+              )}
+
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBulkPanel(null)}
+                  className="px-3 py-1.5 text-xs text-white/80 hover:text-white"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApplyBulkAction}
+                  className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors ${
+                    bulkPanel === 'delete'
+                      ? 'bg-vermelha hover:bg-red-700 text-white'
+                      : 'bg-emerald-500 hover:bg-emerald-400 text-white'
+                  }`}
+                >
+                  {bulkPanel === 'delete' ? 'Confirmar Exclusão em Lote' : 'Aplicar aos Selecionados'}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Shared platoon datalist */}
+      <datalist id="platoon-suggestions">
+        {platoonSuggestions.map((pl) => (
+          <option key={pl} value={pl} />
+        ))}
+      </datalist>
+
       {/* Personnel Table */}
       <div className="bg-surface border border-line rounded-md overflow-hidden">
         {filteredPersonnel.length === 0 ? (
@@ -396,17 +918,27 @@ export function PersonnelView({
             <p className="text-sm font-medium text-ink">Nenhum militar encontrado</p>
             <p className="text-xs text-ink-muted mt-1">
               {data.personnel.length === 0
-                ? 'Cadastre o efetivo da sua companhia para começar a controlar folgas e montar escalas.'
-                : 'Ajuste os filtros de busca, graduação ou etiqueta.'}
+                ? 'Cadastre o efetivo da sua companhia ou importe uma lista/planilha para começar.'
+                : 'Ajuste os filtros de busca, graduação, pelotão ou etiqueta.'}
             </p>
             {data.personnel.length === 0 && (
-              <button
-                type="button"
-                onClick={openAddModal}
-                className="mt-4 px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
-              >
-                Cadastrar Primeiro Militar
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setBatchImportOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border border-olive/35 bg-olive-soft text-olive rounded-md hover:bg-olive-soft/80"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>Importar Lista / Planilha</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openAddModal}
+                  className="px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
+                >
+                  Cadastrar Primeiro Militar
+                </button>
+              </div>
             )}
           </div>
         ) : (
@@ -414,10 +946,23 @@ export function PersonnelView({
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-canvas/70 border-b border-line text-left text-xs text-ink-muted">
-                  <th className="px-4 py-3 font-medium">Grad / Nº</th>
+                  <th className="pl-3.5 pr-1 py-3 w-9">
+                    <input
+                      type="checkbox"
+                      checked={allFilteredSelected}
+                      onChange={toggleSelectAllFiltered}
+                      aria-label="Selecionar todos os militares filtrados"
+                      className="h-4 w-4 rounded border-line-strong accent-olive cursor-pointer align-middle"
+                    />
+                  </th>
+                  <th className="px-3 py-3 font-medium">Grad / Nº</th>
                   <th className="px-4 py-3 font-medium">Nome de Guerra</th>
-                  <th className="px-4 py-3 font-medium text-right">Folga Branca</th>
-                  <th className="px-4 py-3 font-medium text-right">Folga Vermelha</th>
+                  <th className="px-4 py-3 font-medium text-right">
+                    {quickFolgaMode ? 'Últ. Branca (Inicial)' : 'Folga Branca'}
+                  </th>
+                  <th className="px-4 py-3 font-medium text-right">
+                    {quickFolgaMode ? 'Últ. Vermelha (Inicial)' : 'Folga Vermelha'}
+                  </th>
                   <th className="px-4 py-3 font-medium text-right">Serviços</th>
                   <th className="px-4 py-3 font-medium">Situação e Etiquetas</th>
                   <th className="px-4 py-3 font-medium text-right">Ações</th>
@@ -429,17 +974,30 @@ export function PersonnelView({
                   const tags = person.impedimentTagIds
                     .map((id) => tagMap.get(id))
                     .filter((t): t is ImpedimentTag => Boolean(t));
+                  const isSelected = selectedIdSet.has(person.id);
 
                   return (
                     <tr
                       key={person.id}
                       className={`transition-colors ${
-                        person.status === 'inapto'
+                        isSelected
+                          ? 'bg-olive-soft/65'
+                          : person.status === 'inapto'
                           ? 'bg-vermelha-soft/25 hover:bg-vermelha-soft/45'
                           : 'hover:bg-canvas/60'
                       }`}
                     >
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td className="pl-3.5 pr-1 py-3 w-9">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => toggleSelectOne(person.id)}
+                          aria-label={`Selecionar ${person.rank} ${person.warName}`}
+                          className="h-4 w-4 rounded border-line-strong accent-olive cursor-pointer align-middle"
+                        />
+                      </td>
+
+                      <td className="px-3 py-3 whitespace-nowrap">
                         <span className="font-semibold text-ink">{person.rank}</span>
                         <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
                           Nº {person.number}
@@ -455,28 +1013,74 @@ export function PersonnelView({
                       </td>
 
                       <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                        {m?.folgaBrancaDays === null || m?.folgaBrancaDays === undefined ? (
-                          <span className="text-olive font-medium">Nunca serviu</span>
+                        {quickFolgaMode ? (
+                          <div className="inline-flex flex-col items-end gap-0.5">
+                            <input
+                              type="date"
+                              value={person.initialLastBrancaDate || ''}
+                              onChange={(e) =>
+                                onUpdateInitialDates(person.id, {
+                                  initialLastBrancaDate: e.target.value,
+                                })
+                              }
+                              aria-label={`Última Escala Branca de ${person.warName}`}
+                              className="px-2 py-1 text-xs font-mono border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                            />
+                            <span className="text-[10px] text-ink-muted">
+                              {m?.folgaBrancaDays !== null && m?.folgaBrancaDays !== undefined
+                                ? `Folga atual: ${m.folgaBrancaDays}d`
+                                : 'Nunca serviu'}
+                            </span>
+                          </div>
                         ) : (
-                          <span className="font-semibold text-ink">{m.folgaBrancaDays}d</span>
-                        )}
-                        {m?.lastBrancaDate && (
-                          <span className="block text-[11px] text-ink-muted">
-                            {formatDateBR(m.lastBrancaDate)}
-                          </span>
+                          <>
+                            {m?.folgaBrancaDays === null || m?.folgaBrancaDays === undefined ? (
+                              <span className="text-olive font-medium">Nunca serviu</span>
+                            ) : (
+                              <span className="font-semibold text-ink">{m.folgaBrancaDays}d</span>
+                            )}
+                            {m?.lastBrancaDate && (
+                              <span className="block text-[11px] text-ink-muted">
+                                {formatDateBR(m.lastBrancaDate)}
+                              </span>
+                            )}
+                          </>
                         )}
                       </td>
 
                       <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                        {m?.folgaVermelhaDays === null || m?.folgaVermelhaDays === undefined ? (
-                          <span className="text-vermelha font-medium">Nunca serviu</span>
+                        {quickFolgaMode ? (
+                          <div className="inline-flex flex-col items-end gap-0.5">
+                            <input
+                              type="date"
+                              value={person.initialLastVermelhaDate || ''}
+                              onChange={(e) =>
+                                onUpdateInitialDates(person.id, {
+                                  initialLastVermelhaDate: e.target.value,
+                                })
+                              }
+                              aria-label={`Última Escala Vermelha de ${person.warName}`}
+                              className="px-2 py-1 text-xs font-mono border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                            />
+                            <span className="text-[10px] text-ink-muted">
+                              {m?.folgaVermelhaDays !== null && m?.folgaVermelhaDays !== undefined
+                                ? `Folga atual: ${m.folgaVermelhaDays}d`
+                                : 'Nunca serviu'}
+                            </span>
+                          </div>
                         ) : (
-                          <span className="font-semibold text-ink">{m.folgaVermelhaDays}d</span>
-                        )}
-                        {m?.lastVermelhaDate && (
-                          <span className="block text-[11px] text-ink-muted">
-                            {formatDateBR(m.lastVermelhaDate)}
-                          </span>
+                          <>
+                            {m?.folgaVermelhaDays === null || m?.folgaVermelhaDays === undefined ? (
+                              <span className="text-vermelha font-medium">Nunca serviu</span>
+                            ) : (
+                              <span className="font-semibold text-ink">{m.folgaVermelhaDays}d</span>
+                            )}
+                            {m?.lastVermelhaDate && (
+                              <span className="block text-[11px] text-ink-muted">
+                                {formatDateBR(m.lastVermelhaDate)}
+                              </span>
+                            )}
+                          </>
                         )}
                       </td>
 
@@ -608,14 +1212,32 @@ export function PersonnelView({
         )}
       </div>
 
+      {/* Modal: Batch Import */}
+      {batchImportOpen && (
+        <BatchImportModal
+          data={data}
+          existingPlatoons={platoonSuggestions}
+          onImport={onBulkImportPersonnel}
+          onClose={() => setBatchImportOpen(false)}
+          onNotify={onNotify}
+        />
+      )}
+
       {/* Modal: Add / Edit Personnel */}
       {formOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45">
           <div className="bg-surface border border-line rounded-md w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-xl">
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-              <h3 className="text-base font-display font-bold text-ink">
-                {editingPerson ? 'Editar Dados do Militar' : 'Cadastrar Novo Militar'}
-              </h3>
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <h3 className="text-base font-display font-bold text-ink truncate">
+                  {editingPerson ? 'Editar Dados do Militar' : 'Cadastrar Novo Militar'}
+                </h3>
+                {!editingPerson && sessionAddedCount > 0 && (
+                  <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-olive-soft text-olive tabular-nums whitespace-nowrap">
+                    +{sessionAddedCount} salvo{sessionAddedCount === 1 ? '' : 's'}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setFormOpen(false)}
@@ -627,6 +1249,22 @@ export function PersonnelView({
             </div>
 
             <form onSubmit={handleSubmitPerson} className="p-5 space-y-4">
+              {duplicateMatch && (
+                <div className="p-3 rounded-md bg-alerta-soft border border-alerta-line text-xs text-ink flex items-start gap-2">
+                  <AlertTriangle className="h-4 w-4 text-alerta shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-semibold text-alerta">Possível duplicidade detectada</p>
+                    <p className="text-ink-secondary mt-0.5">
+                      Já existe no efetivo:{' '}
+                      <strong>
+                        {duplicateMatch.rank} {duplicateMatch.warName}
+                      </strong>{' '}
+                      (Nº {duplicateMatch.number} · {duplicateMatch.platoon}).
+                    </p>
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-ink-secondary mb-1">
@@ -669,6 +1307,7 @@ export function PersonnelView({
                     Nome de Guerra *
                   </label>
                   <input
+                    ref={warNameInputRef}
                     type="text"
                     required
                     value={fWarName}
@@ -684,6 +1323,7 @@ export function PersonnelView({
                   </label>
                   <input
                     type="text"
+                    list="platoon-suggestions"
                     value={fPlatoon}
                     onChange={(e) => setFPlatoon(e.target.value)}
                     placeholder="Ex.: 1º Pel, 2º Pel, Pel Ap"
@@ -704,6 +1344,60 @@ export function PersonnelView({
                   className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
+
+              {/* Tags right in the add/edit form */}
+              {data.tags.length > 0 && (
+                <div className="pt-3 border-t border-line">
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="text-xs font-semibold text-ink-muted">
+                      Etiquetas / Segmento / Impedimentos (opcional)
+                    </label>
+                    {fTagIds.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setFTagIds([])}
+                        className="text-[11px] text-ink-muted hover:text-ink"
+                      >
+                        Limpar ({fTagIds.length})
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {data.tags.map((tag) => {
+                      const selected = fTagIds.includes(tag.id);
+                      return (
+                        <button
+                          key={tag.id}
+                          type="button"
+                          onClick={() =>
+                            setFTagIds((prev) =>
+                              selected
+                                ? prev.filter((id) => id !== tag.id)
+                                : [...prev, tag.id]
+                            )
+                          }
+                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                            selected
+                              ? 'bg-ink text-white border-ink'
+                              : 'bg-surface text-ink-secondary border-line hover:border-ink-muted'
+                          }`}
+                        >
+                          {selected ? '✓ ' : ''}
+                          {tag.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {fTagIds.some((tid) => {
+                    const t = tagMap.get(tid);
+                    return t && t.scope !== 'custom_posts';
+                  }) && (
+                    <p className="text-[11px] text-vermelha mt-1.5">
+                      Etiqueta de bloqueio total selecionada: o militar será salvo como <strong>INAPTO</strong>.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="pt-3 border-t border-line">
                 <p className="text-xs font-semibold text-ink-muted mb-1">
@@ -738,14 +1432,24 @@ export function PersonnelView({
                 </div>
               </div>
 
-              <div className="pt-3 flex items-center justify-end gap-2">
+              <div className="pt-3 flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setFormOpen(false)}
-                  className="px-4 py-2 text-sm font-medium border border-line rounded-md text-ink-secondary hover:text-ink"
+                  className="px-3.5 py-2 text-sm font-medium border border-line rounded-md text-ink-secondary hover:text-ink"
                 >
-                  Cancelar
+                  {sessionAddedCount > 0 ? 'Concluir' : 'Cancelar'}
                 </button>
+                {!editingPerson && (
+                  <button
+                    type="button"
+                    disabled={!fWarName.trim() || !fNumber.trim()}
+                    onClick={() => savePersonFromForm(true)}
+                    className="px-3.5 py-2 text-sm font-medium border border-olive/40 bg-olive-soft text-olive rounded-md hover:bg-olive-soft/80 disabled:opacity-50"
+                  >
+                    Salvar e Próximo
+                  </button>
+                )}
                 <button
                   type="submit"
                   className="px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
