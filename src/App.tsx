@@ -157,6 +157,7 @@ export default function App() {
                 onOpenBuilderForDate={handleOpenBuilderForDate}
                 onMarkApto={handleQuickMarkApto}
                 onQuickBackup={handleQuickBackup}
+                onNotify={notify}
               />
             )}
 

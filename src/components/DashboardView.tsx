@@ -1,9 +1,12 @@
 import {
   AlertTriangle,
   ArrowRight,
+  Calendar,
   CalendarCheck,
+  Check,
   CheckCircle2,
   ClipboardCheck,
+  Copy,
   Download,
   UserCheck,
   UserX,
@@ -13,9 +16,12 @@ import { AppData, NavSection, ScaleType } from '../types/roster';
 import {
   addDaysISO,
   diffDays,
+  findHolidayForDate,
   formatDateBR,
   formatLongDateBR,
   formatRestDuration,
+  formatShortDateBR,
+  formatWeekdayShortBR,
   inferScaleType,
   todayISO,
 } from '../utils/date';
@@ -25,6 +31,7 @@ import {
   getAllRanks,
   getPersonReadinessMode,
 } from '../utils/risgEngine';
+import { copyTextToClipboard, formatRosterForWhatsApp } from '../utils/whatsappFormatter';
 import { ImpedimentTagBadge } from './ImpedimentTagBadge';
 
 interface DashboardViewProps {
@@ -33,6 +40,7 @@ interface DashboardViewProps {
   onOpenBuilderForDate: (date: string) => void;
   onMarkApto: (militaryId: string) => void;
   onQuickBackup?: () => void;
+  onNotify?: (message: string, tone?: 'success' | 'warning') => void;
 }
 
 export function DashboardView({
@@ -41,10 +49,12 @@ export function DashboardView({
   onOpenBuilderForDate,
   onMarkApto,
   onQuickBackup,
+  onNotify,
 }: DashboardViewProps) {
   const today = todayISO();
   const tomorrow = addDaysISO(today, 1);
   const [queueRankFilter, setQueueRankFilter] = useState<string>('ALL');
+  const [copiedTodayWa, setCopiedTodayWa] = useState<boolean>(false);
 
   const allRanks = useMemo(
     () => getAllRanks(data.config.ranks),
@@ -145,6 +155,62 @@ export function DashboardView({
     Boolean(onQuickBackup) &&
     data.rosters.length > 0 &&
     (daysSinceBackup === null || daysSinceBackup >= 7);
+
+  const rosterByDate = useMemo(
+    () => new Map(data.rosters.map((r) => [r.date, r])),
+    [data.rosters]
+  );
+
+  // Next 7 days operational strip (today + next 6 days)
+  const next7Days = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const iso = addDaysISO(today, i);
+      const saved = rosterByDate.get(iso) || null;
+      const holiday = findHolidayForDate(iso, data.config.holidays);
+      const scaleType = saved ? saved.scaleType : inferScaleType(iso, Boolean(holiday));
+      const filledCount = saved
+        ? saved.posts.reduce(
+            (acc, p) => acc + p.slots.filter((s) => Boolean(s.militaryId)).length,
+            0
+          )
+        : 0;
+      const totalSlots = saved
+        ? saved.posts.reduce((acc, p) => acc + p.slots.length, 0)
+        : 0;
+      return {
+        iso,
+        isToday: i === 0,
+        saved,
+        holiday,
+        scaleType,
+        filledCount,
+        totalSlots,
+      };
+    });
+  }, [today, rosterByDate, data.config.holidays]);
+
+  // Next upcoming holiday within 60 days
+  const nextHoliday = useMemo(() => {
+    for (let i = 0; i <= 60; i++) {
+      const iso = addDaysISO(today, i);
+      const found = findHolidayForDate(iso, data.config.holidays);
+      if (found) {
+        return { date: iso, name: found.name, daysUntil: i };
+      }
+    }
+    return null;
+  }, [today, data.config.holidays]);
+
+  const handleCopyTodayWhatsApp = async () => {
+    if (!todayRoster) return;
+    const text = formatRosterForWhatsApp(todayRoster, data.personnel, data.config);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopiedTodayWa(true);
+      onNotify?.('Escala de hoje copiada para o WhatsApp.');
+      window.setTimeout(() => setCopiedTodayWa(false), 2200);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -250,13 +316,22 @@ export function DashboardView({
       {/* Flat single-elevation KPI strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 bg-surface border border-line rounded-md divide-y lg:divide-y-0 lg:divide-x divide-line">
         <div className="p-4 sm:p-5">
-          <p className="text-xs font-medium text-ink-muted">Efetivo Total</p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-ink-muted">Efetivo Total</p>
+            <span className="text-[11px] font-mono font-semibold text-olive tabular-nums">
+              {readinessPct}% apto
+            </span>
+          </div>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-ink">
             {activePersonnel.length}
           </p>
-          <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums">
-            {readinessPct}% pronto para serviço
-          </p>
+          <div className="mt-2 h-1.5 w-full bg-surface-muted rounded-full overflow-hidden flex">
+            <div className="h-full bg-olive" style={{ width: `${readinessPct}%` }} />
+            <div
+              className="h-full bg-vermelha"
+              style={{ width: `${Math.max(0, 100 - readinessPct)}%` }}
+            />
+          </div>
         </div>
 
         <div className="p-4 sm:p-5">
@@ -289,6 +364,144 @@ export function DashboardView({
           </p>
         </div>
       </div>
+
+      {/* Next 7 Days Quick Schedule Strip */}
+      <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-olive" />
+            <h2 className="text-sm font-display font-semibold text-ink">
+              Agenda dos Próximos 7 Dias
+            </h2>
+          </div>
+          {nextHoliday && (
+            <span className="text-xs text-ink-secondary">
+              Próximo feriado:{' '}
+              <strong className="text-vermelha">
+                {nextHoliday.name} ({formatShortDateBR(nextHoliday.date)}
+                {nextHoliday.daysUntil === 0
+                  ? ' · Hoje'
+                  : nextHoliday.daysUntil === 1
+                  ? ' · Amanhã'
+                  : ` · em ${nextHoliday.daysUntil}d`}
+                )
+              </strong>
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+          {next7Days.map((day) => {
+            const isSaved = Boolean(day.saved);
+            return (
+              <button
+                key={day.iso}
+                type="button"
+                onClick={() => onOpenBuilderForDate(day.iso)}
+                className={`text-left p-2.5 rounded-md border transition-colors ${
+                  day.isToday
+                    ? 'border-olive bg-olive-soft/40 hover:bg-olive-soft/70'
+                    : 'border-line bg-canvas/50 hover:border-olive hover:bg-surface-muted/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-semibold uppercase text-ink-secondary">
+                    {day.isToday ? 'Hoje' : formatWeekdayShortBR(day.iso)}
+                  </span>
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      isSaved ? 'bg-olive' : 'bg-alerta'
+                    }`}
+                    title={isSaved ? 'Escala confirmada' : 'Pendente'}
+                  />
+                </div>
+                <p className="text-sm font-mono font-bold text-ink tabular-nums mt-0.5">
+                  {formatShortDateBR(day.iso)}
+                </p>
+                <p
+                  className={`text-[11px] font-medium mt-1 truncate ${
+                    day.scaleType === 'vermelha' ? 'text-vermelha' : 'text-ink-secondary'
+                  }`}
+                >
+                  {day.holiday
+                    ? `Fer. ${day.holiday.name}`
+                    : day.scaleType === 'vermelha'
+                    ? 'Vermelha'
+                    : 'Branca'}
+                </p>
+                <p className="text-[10px] font-mono text-ink-muted mt-0.5 tabular-nums">
+                  {isSaved ? `Salva (${day.filledCount}/${day.totalSlots})` : 'Pendente'}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Today's Duty Snapshot (when today's roster is saved) */}
+      {todayRoster && (
+        <div className="bg-surface border border-line rounded-md overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Quem está de Serviço Hoje ({formatDateBR(today)})
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                {todayRoster.scaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}
+                {todayRoster.isHoliday && todayRoster.holidayName
+                  ? ` · Feriado (${todayRoster.holidayName})`
+                  : ''}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleCopyTodayWhatsApp}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+              >
+                {copiedTodayWa ? (
+                  <Check className="h-3.5 w-3.5 text-olive" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )}
+                <span>{copiedTodayWa ? 'Copiado!' : 'Copiar WhatsApp'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenBuilderForDate(today)}
+                className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+              >
+                Abrir escala
+              </button>
+            </div>
+          </div>
+
+          <div className="px-4 sm:px-5 py-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {todayRoster.posts.map((post) => (
+              <div key={post.id} className="p-3 rounded border border-line bg-canvas/40">
+                <p className="font-semibold text-ink">{post.name}</p>
+                <div className="mt-1.5 space-y-0.5 text-ink-secondary">
+                  {post.slots.map((s, idx) => {
+                    const p = s.militaryId ? personMap.get(s.militaryId) : null;
+                    return (
+                      <p key={s.id || idx} className="truncate">
+                        {p ? (
+                          <>
+                            <span className="font-mono text-ink-muted">{p.number}</span>{' '}
+                            <strong className="text-ink">{p.warName}</strong>
+                          </>
+                        ) : (
+                          <span className="text-alerta italic">Vaga descoberta</span>
+                        )}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Breakdown by rank */}
       {rankBreakdown.length > 0 && (

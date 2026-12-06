@@ -37,6 +37,7 @@ export function HistoryView({
   const [scaleFilter, setScaleFilter] = useState<'all' | 'branca' | 'vermelha'>('all');
   const [postFilter, setPostFilter] = useState<string>('ALL');
   const [equityPeriod, setEquityPeriod] = useState<EquityPeriod>('all');
+  const [excludeInaptoFromAvg, setExcludeInaptoFromAvg] = useState<boolean>(true);
   const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
   const [exportingRoster, setExportingRoster] = useState<DailyRoster | null>(null);
 
@@ -170,11 +171,16 @@ export function HistoryView({
       return { person, ...c };
     });
 
-    const totalDutiesSum = allRows.reduce((acc, r) => acc + r.total, 0);
-    const avg = allRows.length > 0 ? totalDutiesSum / allRows.length : 0;
-    const maxTotal = allRows.reduce((m, r) => Math.max(m, r.total), 0);
-    const minTotal = allRows.length > 0 ? allRows.reduce((m, r) => Math.min(m, r.total), Infinity) : 0;
+    const statsBase = excludeInaptoFromAvg
+      ? allRows.filter((r) => r.person.status === 'apto')
+      : allRows;
+    const totalDutiesSum = statsBase.reduce((acc, r) => acc + r.total, 0);
+    const avg = statsBase.length > 0 ? totalDutiesSum / statsBase.length : 0;
+    const maxTotal = statsBase.reduce((m, r) => Math.max(m, r.total), 0);
+    const minTotal =
+      statsBase.length > 0 ? statsBase.reduce((m, r) => Math.min(m, r.total), Infinity) : 0;
     const spread = maxTotal - (minTotal === Infinity ? 0 : minTotal);
+    const globalMax = allRows.reduce((m, r) => Math.max(m, r.total), 0);
 
     const filteredRows = allRows
       .filter(({ person }) => {
@@ -195,12 +201,14 @@ export function HistoryView({
     return {
       rows: filteredRows,
       rosterCount: periodRosters.length,
+      baseCount: statsBase.length,
       avg,
       maxTotal,
+      globalMax,
       minTotal: minTotal === Infinity ? 0 : minTotal,
       spread,
     };
-  }, [data.personnel, data.rosters, equityPeriod, search]);
+  }, [data.personnel, data.rosters, equityPeriod, excludeInaptoFromAvg, search]);
 
   const handleCopyRosterWhatsApp = async (roster: DailyRoster) => {
     const text = formatRosterForWhatsApp(roster, data.personnel, data.config);
@@ -261,7 +269,7 @@ export function HistoryView({
             }`}
           >
             <BarChart3 className="h-3.5 w-3.5" />
-            <span>Equidade (Cmt Cia)</span>
+            <span>Balanço da Escala</span>
           </button>
         </div>
       </div>
@@ -314,16 +322,28 @@ export function HistoryView({
           )}
 
           {activeTab === 'equity' && (
-            <select
-              value={equityPeriod}
-              onChange={(e) => setEquityPeriod(e.target.value as EquityPeriod)}
-              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
-            >
-              <option value="all">Todo o período registrado</option>
-              <option value="30d">Últimos 30 dias</option>
-              <option value="month">Este mês</option>
-              <option value="year">Este ano</option>
-            </select>
+            <>
+              <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={excludeInaptoFromAvg}
+                  onChange={(e) => setExcludeInaptoFromAvg(e.target.checked)}
+                  className="rounded border-line-strong text-olive focus:ring-olive"
+                />
+                <span>Desconsiderar inaptos na média</span>
+              </label>
+
+              <select
+                value={equityPeriod}
+                onChange={(e) => setEquityPeriod(e.target.value as EquityPeriod)}
+                className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+              >
+                <option value="all">Todo o período registrado</option>
+                <option value="30d">Últimos 30 dias</option>
+                <option value="month">Este mês</option>
+                <option value="year">Este ano</option>
+              </select>
+            </>
           )}
         </div>
       </div>
@@ -611,7 +631,7 @@ export function HistoryView({
         </div>
       )}
 
-      {/* Tab 3: Painel de Equidade para o Cmt Cia */}
+      {/* Tab 3: Balanço da Escala (Cmt Cia) */}
       {activeTab === 'equity' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -621,25 +641,25 @@ export function HistoryView({
                 {equityData.avg.toFixed(1)}
               </p>
               <p className="text-[11px] text-ink-secondary mt-0.5">
-                serviços/militar em {equityData.rosterCount} escala(s)
+                serviços/militar ({equityData.baseCount} {excludeInaptoFromAvg ? 'aptos' : 'ativos'})
               </p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Maior Carga</p>
+              <p className="text-xs text-ink-muted">Quem Mais Tirou</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.maxTotal}
               </p>
-              <p className="text-[11px] text-ink-secondary mt-0.5">máximo tirado no período</p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">maior quantidade no período</p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Menor Carga</p>
+              <p className="text-xs text-ink-muted">Quem Menos Tirou</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.minTotal}
               </p>
-              <p className="text-[11px] text-ink-secondary mt-0.5">mínimo tirado no período</p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">menor quantidade no período</p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Diferença (Amplitude)</p>
+              <p className="text-xs text-ink-muted">Diferença (Maior − Menor)</p>
               <p
                 className={`text-2xl font-display font-bold font-mono tabular-nums mt-1 ${
                   equityData.spread >= 3 ? 'text-alerta' : 'text-olive'
@@ -649,27 +669,32 @@ export function HistoryView({
               </p>
               <p className="text-[11px] text-ink-secondary mt-0.5">
                 {equityData.spread <= 1
-                  ? 'Distribuição muito equilibrada'
+                  ? 'Escala perfeitamente equilibrada'
                   : equityData.spread === 2
                   ? 'Equilíbrio normal'
-                  : 'Atenção: disparidade relevante'}
+                  : 'Atenção: conferir sobrecarga'}
               </p>
             </div>
           </div>
 
           <div className="bg-surface border border-line rounded-md overflow-hidden">
             <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-display font-semibold text-ink">
-                Ranking de Serviços por Militar (Branca vs. Vermelha)
-              </h2>
+              <div>
+                <h2 className="text-sm font-display font-semibold text-ink">
+                  Balanço de Serviços por Militar ({equityData.rosterCount} escala(s) no período)
+                </h2>
+                <p className="text-[11px] text-ink-muted mt-0.5">
+                  Ordenado de quem mais serviu para quem menos serviu. Barras proporcionais ao maior total.
+                </p>
+              </div>
               <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-olive inline-block" />
-                  Branca
+                  Branca (úteis)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-vermelha inline-block" />
-                  Vermelha
+                  Vermelha (FDS/fer.)
                 </span>
               </div>
             </div>
@@ -681,24 +706,27 @@ export function HistoryView({
                     <th className="px-4 py-3 font-medium">Militar</th>
                     <th className="px-4 py-3 font-medium text-right">Total</th>
                     <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
-                    <th className="px-4 py-3 font-medium w-64">Distribuição</th>
+                    <th className="px-4 py-3 font-medium w-64">Proporção</th>
                     <th className="px-4 py-3 font-medium text-right">Situação</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {equityData.rows.map(({ person, branca, vermelha, total }) => {
-                    const denom = Math.max(1, equityData.maxTotal);
+                    const denom = Math.max(1, equityData.globalMax);
                     const brancaPct = (branca / denom) * 100;
                     const vermelhaPct = (vermelha / denom) * 100;
                     const diffFromAvg = total - equityData.avg;
 
                     let badgeLabel = 'Na média';
                     let badgeClass = 'bg-surface-muted text-ink-secondary';
-                    if (equityData.maxTotal > 0 && diffFromAvg >= 1.5) {
+                    if (person.status === 'inapto') {
+                      badgeLabel = 'Inapto / Afastado';
+                      badgeClass = 'bg-vermelha-soft text-vermelha';
+                    } else if (equityData.maxTotal > 0 && diffFromAvg >= 1.5) {
                       badgeLabel = 'Acima da média';
                       badgeClass = 'bg-alerta-soft text-alerta';
                     } else if (equityData.maxTotal > 0 && diffFromAvg <= -1.5) {
-                      badgeLabel = 'Abaixo da média';
+                      badgeLabel = 'Mais folgado';
                       badgeClass = 'bg-olive-soft text-olive';
                     }
 
