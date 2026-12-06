@@ -138,7 +138,7 @@ export function SettingsView({
         baseNumber: Math.max(1, Number(aditDraft.baseNumber) || 1),
       },
     });
-    onNotify('Modelo do Aditamento (.docx) salvo com sucesso.');
+    onNotify('Modelo do Aditamento salvo com sucesso.');
   };
 
   const handleBrasaoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -362,13 +362,15 @@ export function SettingsView({
       {/* Header */}
       <div className="pb-5 border-b border-line">
         <p className="text-xs text-ink-muted font-mono tabular-nums">
-          Armazenamento 100% local · {data.postTemplates.length} postos padrão · {data.tags.length} etiquetas
+          Armazenamento local · {data.postTemplates.length}{' '}
+          {data.postTemplates.length === 1 ? 'posto padrão' : 'postos padrão'} · {data.tags.length}{' '}
+          {data.tags.length === 1 ? 'etiqueta' : 'etiquetas'}
         </p>
         <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
-          Postos, Etiquetas e Dados Locais
+          Configurações
         </h1>
         <p className="text-sm text-ink-secondary mt-1">
-          Crie ou edite os modelos de postos da sua companhia, gerencie todas as etiquetas de impedimento, graduações e faça backup dos dados locais.
+          Gerencie modelos de postos, etiquetas de impedimento, graduações, modelo do Aditamento, feriados e backup local.
         </p>
       </div>
 
@@ -376,10 +378,10 @@ export function SettingsView({
       <section className="bg-surface border border-line rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-line">
           <h2 className="text-base font-display font-semibold text-ink">
-            Modelos de Postos de Serviço
+            Postos de Serviço
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5">
-            Clique no ícone de lápis em qualquer posto já criado para editar nome, graduações e vagas padrão (Branca e Vermelha).
+            Defina os postos padrão da subunidade, graduações elegíveis e vagas para Escala Branca e Vermelha.
           </p>
         </div>
 
@@ -411,8 +413,10 @@ export function SettingsView({
                         Graduações: <strong className="text-ink">{tpl.allowedRanks.join(', ')}</strong>
                       </p>
                       <p className="text-xs font-mono tabular-nums text-ink-muted mt-0.5">
-                        Padrão Branca: {tpl.defaultBrancaSlots} vaga(s) · Padrão Vermelha:{' '}
-                        {tpl.defaultVermelhaSlots} vaga(s)
+                        Branca: {tpl.defaultBrancaSlots}{' '}
+                        {tpl.defaultBrancaSlots === 1 ? 'vaga' : 'vagas'} · Vermelha:{' '}
+                        {tpl.defaultVermelhaSlots}{' '}
+                        {tpl.defaultVermelhaSlots === 1 ? 'vaga' : 'vagas'}
                       </p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -449,7 +453,7 @@ export function SettingsView({
           {/* Add / Edit Post Template Form */}
           <form onSubmit={handleSubmitTemplate} className="lg:col-span-5 p-5 space-y-4 bg-canvas/35">
             <h3 className="text-sm font-display font-semibold text-ink">
-              {editingTplId ? 'Editar Modelo de Posto' : 'Novo Modelo de Posto'}
+              {editingTplId ? 'Editar Posto' : 'Novo Posto'}
             </h3>
 
             <div>
@@ -468,7 +472,7 @@ export function SettingsView({
 
             <div>
               <label className="block text-xs font-medium text-ink-secondary mb-1.5">
-                Graduações elegíveis *
+                Graduações Elegíveis *
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {allRanks.map((r) => {
@@ -502,7 +506,7 @@ export function SettingsView({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Vagas Escala Branca
+                  Vagas na Branca
                 </label>
                 <input
                   type="number"
@@ -515,7 +519,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Vagas Escala Vermelha
+                  Vagas na Vermelha
                 </label>
                 <input
                   type="number"
@@ -543,7 +547,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
               >
                 {editingTplId ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                <span>{editingTplId ? 'Atualizar Posto' : 'Salvar Modelo'}</span>
+                <span>{editingTplId ? 'Atualizar Posto' : 'Salvar Posto'}</span>
               </button>
             </div>
           </form>
@@ -552,14 +556,14 @@ export function SettingsView({
 
       {/* Section 2: Impediment Tags & Custom Ranks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        {/* Impediment Tags (full edit + per-service Apto/Inapto rules + delete for ALL tags) */}
+        {/* Impediment Tags */}
         <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
           <div>
             <h2 className="text-base font-display font-semibold text-ink">
               Etiquetas de Impedimento
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Edite qualquer etiqueta para definir se ela bloqueia todos os serviços ou apenas postos específicos (Apto / Inapto por serviço).
+              Defina se cada etiqueta impede todos os serviços ou apenas postos específicos.
             </p>
 
             <div className="mt-4 divide-y divide-line border border-line rounded-md">
@@ -641,7 +645,7 @@ export function SettingsView({
           <form onSubmit={handleSubmitTag} className="pt-4 border-t border-line space-y-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-semibold text-ink">
-                {editingTagId ? 'Editar etiqueta selecionada' : 'Adicionar nova etiqueta'}
+                {editingTagId ? 'Editar Etiqueta' : 'Nova Etiqueta'}
               </p>
               {editingTagId && (
                 <button
@@ -678,11 +682,16 @@ export function SettingsView({
               </select>
             </div>
 
-            {/* Scope selector: All blocked vs Per-Service Apto/Inapto */}
+            {/* Scope selector */}
             <div className="space-y-2">
-              <p className="text-xs font-medium text-ink-secondary">
-                Regra para serviços desta etiqueta:
-              </p>
+              <div>
+                <p className="text-xs font-medium text-ink-secondary">
+                  Abrangência do Impedimento
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Escolha entre bloqueio total ou definição de aptidão por posto de serviço.
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-surface-muted rounded-md border border-line">
                 <button
                   type="button"
@@ -693,7 +702,7 @@ export function SettingsView({
                       : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  Inapto em todos os serviços
+                  Bloqueio Total
                 </button>
                 <button
                   type="button"
@@ -704,7 +713,7 @@ export function SettingsView({
                       : 'text-ink-secondary hover:text-ink'
                   }`}
                 >
-                  Escolher por serviço (Apto / Inapto)
+                  Por Posto de Serviço
                 </button>
               </div>
 
@@ -760,22 +769,22 @@ export function SettingsView({
                 type="submit"
                 className="px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
-                {editingTagId ? 'Salvar Alterações da Etiqueta' : 'Adicionar Etiqueta'}
+                {editingTagId ? 'Salvar Etiqueta' : 'Adicionar Etiqueta'}
               </button>
             </div>
           </form>
         </section>
 
-        {/* Ranks Configuration (all ranks editable/deletable) */}
+        {/* Ranks Configuration */}
         <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-start justify-between gap-2">
               <div>
                 <h2 className="text-base font-display font-semibold text-ink">
-                  Graduações e Postos Configurados
+                  Graduações e Postos
                 </h2>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Exclua qualquer graduação que sua companhia não utiliza ou adicione novas.
+                  Personalize as graduações utilizadas pela sua subunidade.
                 </p>
               </div>
               <button
@@ -811,23 +820,28 @@ export function SettingsView({
           </div>
 
           <form onSubmit={handleAddRank} className="pt-4 border-t border-line space-y-2.5">
-            <p className="text-xs font-medium text-ink-secondary">
-              Adicionar graduação ou posto (ex.: Asp Of, 2º Ten, Sd Rec)
-            </p>
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                Nova Graduação ou Posto
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                Informe a sigla e a descrição, como Asp Of, 2º Ten ou Sd Rec.
+              </p>
+            </div>
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 required
                 value={newRankCode}
                 onChange={(e) => setNewRankCode(e.target.value)}
-                placeholder="Sigla (ex.: 2º Ten)"
+                placeholder="Sigla, ex.: 2º Ten"
                 className="sm:w-32 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <input
                 type="text"
                 value={newRankLabel}
                 onChange={(e) => setNewRankLabel(e.target.value)}
-                placeholder="Descrição (ex.: 2º Tenente)"
+                placeholder="Descrição, ex.: 2º Tenente"
                 className="flex-1 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <button
@@ -850,17 +864,17 @@ export function SettingsView({
           <div className="space-y-4">
             <div>
               <h2 className="text-base font-display font-semibold text-ink">
-                Identificação da Companhia e Interstício
+                Subunidade e Interstício
               </h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Configure o nome da sua Subunidade, Organização Militar e o interstício padrão ao abrir novas escalas.
+                Identificação institucional e descanso mínimo padrão aplicado ao abrir novas escalas.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Subunidade / Companhia
+                  Subunidade
                 </label>
                 <input
                   type="text"
@@ -871,7 +885,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Organização Militar (OM)
+                  Organização Militar
                 </label>
                 <input
                   type="text"
@@ -883,20 +897,26 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="flex items-end justify-between gap-4 pt-2 border-t border-line">
-            <div className="w-48">
+          <div className="flex items-end justify-between gap-4 pt-3 border-t border-line">
+            <div className="w-52">
               <label className="block text-xs font-medium text-ink-secondary mb-1">
-                Interstício Padrão (horas)
+                Interstício Padrão
               </label>
-              <input
-                type="number"
-                min={0}
-                max={240}
-                step={24}
-                value={defaultIntersticio}
-                onChange={(e) => setDefaultIntersticio(Number(e.target.value) || 0)}
-                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={240}
+                  step={24}
+                  value={defaultIntersticio}
+                  onChange={(e) => setDefaultIntersticio(Number(e.target.value) || 0)}
+                  aria-label="Interstício padrão em horas"
+                  className="w-full px-3 pr-14 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                  horas
+                </span>
+              </div>
             </div>
 
             <button
@@ -913,10 +933,10 @@ export function SettingsView({
         <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
           <div>
             <h2 className="text-base font-display font-semibold text-ink">
-              Backup Local e Restauração
+              Dados Locais e Backup
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5 leading-relaxed">
-              Todos os dados ficam gravados apenas neste computador. Exporte regularmente um arquivo JSON para guardar cópia de segurança ou transferir para outro computador da Sargenteação.
+              Todos os registros ficam armazenados exclusivamente neste navegador. Exporte cópias em JSON para segurança ou transferência de computador.
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2.5">
@@ -926,7 +946,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
                 <Download className="h-4 w-4" />
-                <span>Exportar Backup (.json)</span>
+                <span>Exportar Backup</span>
               </button>
 
               <button
@@ -935,7 +955,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
               >
                 <Upload className="h-4 w-4" />
-                <span>Importar Backup (.json)</span>
+                <span>Importar Backup</span>
               </button>
               <input
                 ref={fileInputRef}
@@ -948,9 +968,14 @@ export function SettingsView({
           </div>
 
           <div className="pt-4 border-t border-line space-y-3">
-            <p className="text-xs font-semibold text-ink-muted">
-              Reinicialização do Banco Local
-            </p>
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                Reinicialização dos Dados
+              </p>
+              <p className="text-[11px] text-ink-muted">
+                Zere o banco local ou restaure o efetivo padrão de demonstração com 86 Cadetes 1º Ano.
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
@@ -958,7 +983,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-vermelha-line text-vermelha rounded-md hover:bg-vermelha-soft whitespace-nowrap"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>Limpar Tudo (Companhia em Branco)</span>
+                <span>Limpar Todos os Dados</span>
               </button>
               <button
                 type="button"
@@ -966,7 +991,7 @@ export function SettingsView({
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line text-ink-secondary hover:text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>Recarregar Efetivo e Etiquetas (86 Cad 1º)</span>
+                <span>Restaurar Efetivo Padrão</span>
               </button>
             </div>
 
@@ -983,7 +1008,7 @@ export function SettingsView({
                     onClick={() => {
                       if (confirmResetMode === 'empty') {
                         onResetToEmpty();
-                        onNotify('Dados limpos. Companhia pronta para cadastro real.');
+                        onNotify('Dados limpos. Subunidade pronta para cadastro.');
                       } else {
                         onResetToDemo();
                         onNotify('Efetivo de 86 Cadetes 1º Ano e etiquetas recarregados.');
@@ -1008,7 +1033,7 @@ export function SettingsView({
         </section>
       </div>
 
-      {/* Section 4: Modelo do Aditamento (.docx) */}
+      {/* Section 4: Modelo do Aditamento */}
       <form
         onSubmit={handleSaveAditamento}
         className="bg-surface border border-line rounded-md overflow-hidden"
@@ -1018,10 +1043,10 @@ export function SettingsView({
             <FileText className="h-5 w-5 text-olive mt-0.5 shrink-0" />
             <div>
               <h2 className="text-base font-display font-semibold text-ink">
-                Modelo do Aditamento ao Boletim Interno (.docx)
+                Modelo do Aditamento
               </h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Configure o cabeçalho institucional, Brasão, numeração automática do Aditamento e assinatura do Comandante usados ao exportar a escala em Word (.docx).
+                Configure cabeçalho institucional, Brasão, numeração automática e assinatura do Comandante para exportação em Word e PDF.
               </p>
             </div>
           </div>
@@ -1041,7 +1066,7 @@ export function SettingsView({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 1 (Ministério)
+                  Ministério
                 </label>
                 <input
                   type="text"
@@ -1052,7 +1077,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 2 (Força)
+                  Força
                 </label>
                 <input
                   type="text"
@@ -1063,7 +1088,7 @@ export function SettingsView({
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 3 (Organização Militar)
+                  Organização Militar
                 </label>
                 <input
                   type="text"
@@ -1074,7 +1099,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 4 (Subtítulo da OM)
+                  Subtítulo da OM
                 </label>
                 <input
                   type="text"
@@ -1085,7 +1110,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 5 (Curso / Batalhão)
+                  Curso ou Batalhão
                 </label>
                 <input
                   type="text"
@@ -1096,7 +1121,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Linha 6 (Companhia / Subunidade)
+                  Subunidade
                 </label>
                 <input
                   type="text"
@@ -1117,7 +1142,7 @@ export function SettingsView({
             <div className="pt-3 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-1">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Quartel / Local (rodapé)
+                  Local de Expedição
                 </label>
                 <input
                   type="text"
@@ -1125,10 +1150,11 @@ export function SettingsView({
                   onChange={(e) => setAditDraft((p) => ({ ...p, locationLine: e.target.value }))}
                   className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Exibido no rodapé.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Nº Base do Aditamento
+                  Número Base
                 </label>
                 <input
                   type="number"
@@ -1142,10 +1168,11 @@ export function SettingsView({
                   }
                   className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Início da numeração.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Data de Referência (Nº Base)
+                  Data de Referência
                 </label>
                 <input
                   type="date"
@@ -1153,6 +1180,7 @@ export function SettingsView({
                   onChange={(e) => setAditDraft((p) => ({ ...p, baseDate: e.target.value }))}
                   className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Data do número base.</p>
               </div>
             </div>
           </div>
@@ -1176,7 +1204,7 @@ export function SettingsView({
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Nome de Guerra (negrito)
+                  Nome de Guerra
                 </label>
                 <input
                   type="text"
@@ -1187,10 +1215,11 @@ export function SettingsView({
                   placeholder="Ex.: Ayres"
                   className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Destacado em negrito.</p>
               </div>
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Posto (negrito)
+                  Posto
                 </label>
                 <input
                   type="text"
@@ -1199,10 +1228,11 @@ export function SettingsView({
                   placeholder="Ex.: Cap"
                   className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Destacado em negrito.</p>
               </div>
               <div className="sm:col-span-2">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Cargo / Função (linha 2 da assinatura)
+                  Cargo ou Função
                 </label>
                 <input
                   type="text"
@@ -1211,6 +1241,7 @@ export function SettingsView({
                   placeholder="Ex.: Cmt 3ª Cia C Bas"
                   className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
+                <p className="text-[11px] text-ink-muted mt-1">Segunda linha da assinatura.</p>
               </div>
             </div>
 
@@ -1273,22 +1304,22 @@ export function SettingsView({
             className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
           >
             <Save className="h-4 w-4" />
-            <span>Salvar Modelo do Aditamento</span>
+            <span>Salvar Modelo</span>
           </button>
         </div>
       </form>
 
-      {/* Section 5: Calendário de Feriados (Escala Vermelha Automática) */}
+      {/* Section 5: Calendário de Feriados */}
       <section className="bg-surface border border-line rounded-md overflow-hidden">
         <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
             <Calendar className="h-5 w-5 text-vermelha mt-0.5 shrink-0" />
             <div>
               <h2 className="text-base font-display font-semibold text-ink">
-                Calendário de Feriados (Escala Vermelha Automática)
+                Calendário de Feriados
               </h2>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Datas cadastradas aqui são reconhecidas automaticamente como Escala Vermelha no Montador e na Previsão Semanal.
+                Datas cadastradas são classificadas automaticamente como Escala Vermelha no montador e na previsão semanal.
               </p>
             </div>
           </div>
@@ -1307,7 +1338,7 @@ export function SettingsView({
             <div className="flex flex-wrap gap-2">
               {holidays.map((h) => {
                 const dateLabel = h.recurring
-                  ? `${h.date.slice(3, 5)}/${h.date.slice(0, 2)} (todo ano)`
+                  ? `${h.date.slice(3, 5)}/${h.date.slice(0, 2)}`
                   : formatDateBR(h.date);
                 return (
                   <span
@@ -1316,6 +1347,11 @@ export function SettingsView({
                   >
                     <span className="font-mono text-vermelha font-semibold">{dateLabel}</span>
                     <span>· {h.name}</span>
+                    {h.recurring && (
+                      <span className="text-[10px] font-medium text-ink-muted uppercase tracking-wide">
+                        · Anual
+                      </span>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleRemoveHoliday(h.id)}
@@ -1331,7 +1367,12 @@ export function SettingsView({
           </div>
 
           <form onSubmit={handleAddHoliday} className="lg:col-span-5 space-y-3">
-            <p className="text-xs font-semibold text-ink">Adicionar feriado ou ponto facultativo</p>
+            <div>
+              <p className="text-xs font-semibold text-ink">Adicionar Feriado</p>
+              <p className="text-[11px] text-ink-muted">
+                Inclua feriados locais ou pontos facultativos da guarnição.
+              </p>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <input
                 type="date"

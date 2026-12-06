@@ -116,7 +116,11 @@ export function WeeklyPlannerModal({
       return;
     }
     onSaveBatch(toSave);
-    onNotify(`${toSave.length} escala(s) da previsão confirmada(s) e salva(s) no histórico.`);
+    onNotify(
+      toSave.length === 1
+        ? '1 escala da previsão confirmada e salva no histórico.'
+        : `${toSave.length} escalas da previsão confirmadas e salvas no histórico.`
+    );
     onClose();
   };
 
@@ -142,10 +146,10 @@ export function WeeklyPlannerModal({
                 id="weekly-planner-title"
                 className="text-base font-display font-bold text-ink truncate"
               >
-                Previsão Semanal / Múltiplos Dias
+                Previsão de Escalas
               </h2>
               <p className="text-xs text-ink-secondary truncate">
-                Gera vários dias em sequência respeitando feriados, impedimentos agendados, rodízio de postos e interstício.
+                Gera escalas sequenciais respeitando feriados, impedimentos agendados, rodízio de postos e interstício.
               </p>
             </div>
           </div>
@@ -177,7 +181,7 @@ export function WeeklyPlannerModal({
 
             <div className="sm:col-span-3">
               <label className="block text-xs font-medium text-ink-secondary mb-1">
-                Quantidade de Dias
+                Período
               </label>
               <div className="flex items-center gap-1">
                 {[5, 7, 14].map((d) => (
@@ -210,17 +214,23 @@ export function WeeklyPlannerModal({
 
             <div className="sm:col-span-2">
               <label className="block text-xs font-medium text-ink-secondary mb-1">
-                Interstício (h)
+                Interstício
               </label>
-              <input
-                type="number"
-                min={0}
-                max={240}
-                step={24}
-                value={intersticioHours}
-                onChange={(e) => setIntersticioHours(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
-              />
+              <div className="relative">
+                <input
+                  type="number"
+                  min={0}
+                  max={240}
+                  step={24}
+                  value={intersticioHours}
+                  onChange={(e) => setIntersticioHours(Math.max(0, Number(e.target.value) || 0))}
+                  aria-label="Interstício em horas"
+                  className="w-full px-3 pr-6 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-ink-muted">
+                  h
+                </span>
+              </div>
             </div>
 
             <div className="sm:col-span-3">
@@ -248,11 +258,13 @@ export function WeeklyPlannerModal({
 
             {results && (
               <span className="font-mono text-ink-muted tabular-nums">
-                {summary.newDays} novo(s) · {summary.preservedDays} mantido(s)
+                {summary.newDays} {summary.newDays === 1 ? 'novo' : 'novos'} · {summary.preservedDays}{' '}
+                {summary.preservedDays === 1 ? 'mantido' : 'mantidos'}
                 {summary.totalUnfilled > 0 && (
                   <span className="text-alerta font-semibold">
                     {' '}
-                    · {summary.totalUnfilled} vaga(s) descoberta(s)
+                    · {summary.totalUnfilled}{' '}
+                    {summary.totalUnfilled === 1 ? 'vaga descoberta' : 'vagas descobertas'}
                   </span>
                 )}
               </span>
@@ -294,7 +306,7 @@ export function WeeklyPlannerModal({
                     <div className="flex items-center gap-2 text-[11px] font-mono">
                       {item.wasExisting ? (
                         <span className="px-2 py-0.5 rounded bg-surface-muted text-ink-secondary border border-line">
-                          Já salva (mantida)
+                          Escala mantida
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded bg-olive-soft text-olive font-semibold">
@@ -350,7 +362,7 @@ export function WeeklyPlannerModal({
             className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 transition-colors"
           >
             {copied ? <Check className="h-3.5 w-3.5 text-olive" /> : <Copy className="h-3.5 w-3.5" />}
-            <span>{copied ? 'Copiado!' : 'Copiar Semana (WhatsApp)'}</span>
+            <span>{copied ? 'Copiado!' : 'Copiar para WhatsApp'}</span>
           </button>
 
           <div className="flex items-center gap-2">
@@ -368,7 +380,9 @@ export function WeeklyPlannerModal({
               className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 transition-colors"
             >
               <Save className="h-4 w-4" />
-              <span>Salvar {summary.newDays} Escala(s) no Histórico</span>
+              <span>
+                Confirmar {summary.newDays} {summary.newDays === 1 ? 'Escala' : 'Escalas'}
+              </span>
             </button>
           </div>
         </div>

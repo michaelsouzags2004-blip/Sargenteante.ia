@@ -65,13 +65,13 @@ interface PersonnelViewProps {
 }
 
 const TONE_OPTIONS: Array<{ value: TagTone; label: string }> = [
-  { value: 'crimson', label: 'Vermelho (Saúde / Baixa)' },
-  { value: 'amber', label: 'Âmbar (Restrição / Dispensa)' },
-  { value: 'olive', label: 'Verde-oliva (Segmento Masc.)' },
-  { value: 'pink', label: 'Rosa (Segmento Fem.)' },
-  { value: 'teal', label: 'Verde-água (Cmd / Curso)' },
-  { value: 'indigo', label: 'Azul (LE / Missão)' },
-  { value: 'slate', label: 'Cinza (CNA / Outros)' },
+  { value: 'crimson', label: 'Vermelho — Saúde e Baixa' },
+  { value: 'amber', label: 'Âmbar — Restrição e Dispensa' },
+  { value: 'olive', label: 'Verde-oliva — Segmento Masculino' },
+  { value: 'pink', label: 'Rosa — Segmento Feminino' },
+  { value: 'teal', label: 'Verde-água — Comando e Curso' },
+  { value: 'indigo', label: 'Azul — Licença e Missão' },
+  { value: 'slate', label: 'Cinza — Outros' },
 ];
 
 const DEFAULT_PLATOON_SUGGESTIONS = ['1º Pel', '2º Pel', '3º Pel', 'Pel Ap', 'Cmdo', 'C BAS'];
@@ -390,7 +390,11 @@ export function PersonnelView({
         note: bulkNote,
         returnDate: bulkReturnDate || undefined,
       });
-      onNotify(`Etiqueta(s) aplicada(s) em ${count} militar(es).`);
+      onNotify(
+        `${bulkTagIds.length === 1 ? 'Etiqueta aplicada' : 'Etiquetas aplicadas'} em ${count} ${
+          count === 1 ? 'militar' : 'militares'
+        }.`
+      );
       clearSelection();
       return;
     }
@@ -404,21 +408,27 @@ export function PersonnelView({
         type: 'remove_tags',
         tagIds: bulkTagIds,
       });
-      onNotify(`Etiqueta(s) removida(s) de ${count} militar(es).`);
+      onNotify(
+        `${bulkTagIds.length === 1 ? 'Etiqueta removida' : 'Etiquetas removidas'} de ${count} ${
+          count === 1 ? 'militar' : 'militares'
+        }.`
+      );
       clearSelection();
       return;
     }
 
     if (bulkPanel === 'platoon') {
       if (!bulkPlatoon.trim()) {
-        onNotify('Informe o pelotão/fração de destino.', 'warning');
+        onNotify('Informe o pelotão ou fração de destino.', 'warning');
         return;
       }
       onBulkUpdatePersonnel(validSelectedIds, {
         type: 'set_platoon',
         platoon: bulkPlatoon.trim(),
       });
-      onNotify(`${count} militar(es) movido(s) para "${bulkPlatoon.trim()}".`);
+      onNotify(
+        `${count} ${count === 1 ? 'militar movido' : 'militares movidos'} para "${bulkPlatoon.trim()}".`
+      );
       clearSelection();
       return;
     }
@@ -429,14 +439,16 @@ export function PersonnelView({
         type: 'set_rank',
         rank: bulkRank,
       });
-      onNotify(`Graduação de ${count} militar(es) alterada para ${bulkRank}.`);
+      onNotify(
+        `Graduação de ${count} ${count === 1 ? 'militar' : 'militares'} alterada para ${bulkRank}.`
+      );
       clearSelection();
       return;
     }
 
     if (bulkPanel === 'delete') {
       onBulkUpdatePersonnel(validSelectedIds, { type: 'delete' });
-      onNotify(`${count} militar(es) removido(s) do efetivo.`);
+      onNotify(`${count} ${count === 1 ? 'militar removido' : 'militares removidos'} do efetivo.`);
       clearSelection();
     }
   };
@@ -522,8 +534,8 @@ export function PersonnelView({
     );
     onNotify(
       finalStatus === 'apto'
-        ? `Situação e etiquetas de ${readinessTarget.rank} ${readinessTarget.warName} atualizadas (APTO).`
-        : `${readinessTarget.rank} ${readinessTarget.warName} marcado como INAPTO com etiqueta de impedimento.`
+        ? `Situação de ${readinessTarget.rank} ${readinessTarget.warName} atualizada para Apto.`
+        : `${readinessTarget.rank} ${readinessTarget.warName} marcado como impedido.`
     );
     setReadinessTarget(null);
   };
@@ -539,10 +551,10 @@ export function PersonnelView({
             {aptoTotal} aptos · {inaptoTotal} inaptos · {aptoTotal + inaptoTotal} militares no efetivo
           </p>
           <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
-            Efetivo e Impedimentos
+            Efetivo
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Controle quem está pronto para a escala, importe efetivos em lote e gerencie etiquetas ou folgas iniciais.
+            Gerencie o efetivo da subunidade, controle aptidão, etiquetas de impedimento e folgas iniciais.
           </p>
         </div>
 
@@ -555,10 +567,10 @@ export function PersonnelView({
                 ? 'bg-olive-soft border-olive text-olive'
                 : 'bg-surface border-line text-ink-secondary hover:text-ink hover:bg-surface-muted'
             }`}
-            title="Editar datas iniciais de última Branca e Vermelha direto na tabela"
+            title="Editar datas iniciais de última Branca e Vermelha diretamente na tabela"
           >
             <CalendarClock className="h-4 w-4" />
-            <span>{quickFolgaMode ? 'Sair Migração Folgas' : 'Migrar Folgas'}</span>
+            <span>{quickFolgaMode ? 'Concluir Folgas' : 'Folgas Iniciais'}</span>
           </button>
 
           <button
@@ -598,22 +610,25 @@ export function PersonnelView({
           <div className="flex items-center p-1 bg-surface-muted rounded-md border border-line">
             {(
               [
-                { id: 'all', label: `Todos (${aptoTotal + inaptoTotal})` },
-                { id: 'apto', label: `Aptos (${aptoTotal})` },
-                { id: 'inapto', label: `Inaptos (${inaptoTotal})` },
+                { id: 'all', label: 'Todos', count: aptoTotal + inaptoTotal },
+                { id: 'apto', label: 'Aptos', count: aptoTotal },
+                { id: 'inapto', label: 'Impedidos', count: inaptoTotal },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
-                className={`px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
                   statusFilter === tab.id
                     ? 'bg-surface text-ink shadow-xs'
                     : 'text-ink-secondary hover:text-ink'
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                <span className="text-[11px] font-mono tabular-nums text-ink-muted">
+                  {tab.count}
+                </span>
               </button>
             ))}
           </div>
@@ -626,7 +641,7 @@ export function PersonnelView({
             aria-label="Filtrar por graduação"
             className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
           >
-            <option value="ALL">Todas graduações</option>
+            <option value="ALL">Todas as graduações</option>
             {allRanks.map((r) => (
               <option key={r.code} value={r.code}>
                 {r.code}
@@ -641,7 +656,7 @@ export function PersonnelView({
               aria-label="Filtrar por pelotão"
               className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
             >
-              <option value="ALL">Todos pelotões</option>
+              <option value="ALL">Todos os pelotões</option>
               {existingPlatoons.map((pl) => (
                 <option key={pl} value={pl}>
                   {pl}
@@ -656,7 +671,7 @@ export function PersonnelView({
             aria-label="Filtrar por etiqueta de impedimento"
             className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
           >
-            <option value="ALL">Todas etiquetas</option>
+            <option value="ALL">Todas as etiquetas</option>
             {data.tags.map((t) => (
               <option key={t.id} value={t.id}>
                 Etiqueta: {t.label}
@@ -672,9 +687,9 @@ export function PersonnelView({
           <div className="flex items-start gap-2 text-ink">
             <CalendarClock className="h-4 w-4 text-olive shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold">Modo de Migração Rápida de Folgas Iniciais ativo</p>
+              <p className="font-semibold">Edição de Folgas Iniciais ativa</p>
               <p className="text-ink-secondary mt-0.5">
-                Preencha a data do último serviço Branca e Vermelha diretamente nas colunas da tabela. Cada alteração é salva automaticamente e recalcula a folga na hora.
+                Informe a data do último serviço Branca e Vermelha diretamente nas colunas da tabela. Cada alteração é salva automaticamente e recalcula a folga na hora.
               </p>
             </div>
           </div>
@@ -683,7 +698,7 @@ export function PersonnelView({
             onClick={() => setQuickFolgaMode(false)}
             className="px-3 py-1.5 text-xs font-semibold rounded bg-olive text-white hover:bg-olive-hover whitespace-nowrap self-start sm:self-center"
           >
-            Concluir Migração
+            Concluir Edição
           </button>
         </div>
       )}
@@ -722,7 +737,7 @@ export function PersonnelView({
                     : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                 }`}
               >
-                + Aplicar Etiqueta
+                Aplicar Etiqueta
               </button>
 
               <button
@@ -737,7 +752,7 @@ export function PersonnelView({
                     : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                 }`}
               >
-                - Remover Etiqueta
+                Remover Etiqueta
               </button>
 
               <button
@@ -745,7 +760,11 @@ export function PersonnelView({
                 onClick={() => {
                   const count = validSelectedIds.length;
                   onBulkUpdatePersonnel(validSelectedIds, { type: 'set_apto' });
-                  onNotify(`${count} militar(es) retornado(s) para APTO ao serviço.`);
+                  onNotify(
+                    `${count} ${
+                      count === 1 ? 'militar retornado' : 'militares retornados'
+                    } para Apto ao serviço.`
+                  );
                   clearSelection();
                 }}
                 className="px-2.5 py-1.5 text-xs font-medium rounded bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
@@ -838,14 +857,14 @@ export function PersonnelView({
                         type="text"
                         value={bulkNote}
                         onChange={(e) => setBulkNote(e.target.value)}
-                        placeholder="Observação / Documento opcional (ex.: BI nº 45)"
+                        placeholder="Observação ou documento, ex.: BI nº 45"
                         className="px-2.5 py-1.5 text-xs rounded bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-white"
                       />
                       <input
                         type="date"
                         value={bulkReturnDate}
                         onChange={(e) => setBulkReturnDate(e.target.value)}
-                        title="Previsão de retorno (opcional)"
+                        title="Previsão de retorno"
                         className="px-2.5 py-1.5 text-xs font-mono rounded bg-white/10 border border-white/20 text-white focus:outline-none focus:border-white"
                       />
                     </div>
@@ -860,7 +879,7 @@ export function PersonnelView({
                     list="platoon-suggestions"
                     value={bulkPlatoon}
                     onChange={(e) => setBulkPlatoon(e.target.value)}
-                    placeholder="Novo Pelotão / Fração (ex.: 2º Pel)"
+                    placeholder="Novo pelotão ou fração, ex.: 2º Pel"
                     className="flex-1 min-w-[200px] px-2.5 py-1.5 text-xs rounded bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:outline-none focus:border-white"
                   />
                 </div>
@@ -928,7 +947,7 @@ export function PersonnelView({
             <p className="text-sm font-medium text-ink">Nenhum militar encontrado</p>
             <p className="text-xs text-ink-muted mt-1">
               {data.personnel.length === 0
-                ? 'Cadastre o efetivo da sua companhia ou importe uma lista/planilha para começar.'
+                ? 'Cadastre o efetivo da subunidade ou importe uma planilha para começar.'
                 : 'Ajuste os filtros de busca, graduação, pelotão ou etiqueta.'}
             </p>
             {data.personnel.length === 0 && (
@@ -939,7 +958,7 @@ export function PersonnelView({
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold border border-olive/35 bg-olive-soft text-olive rounded-md hover:bg-olive-soft/80"
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  <span>Importar Lista / Planilha</span>
+                  <span>Importar Planilha</span>
                 </button>
                 <button
                   type="button"
@@ -965,16 +984,16 @@ export function PersonnelView({
                       className="h-4 w-4 rounded border-line-strong accent-olive cursor-pointer align-middle"
                     />
                   </th>
-                  <th className="px-3 py-3 font-medium">Grad / Nº</th>
+                  <th className="px-3 py-3 font-medium">Graduação / Nº</th>
                   <th className="px-4 py-3 font-medium">Nome de Guerra</th>
                   <th className="px-4 py-3 font-medium text-right">
-                    {quickFolgaMode ? 'Últ. Branca (Inicial)' : 'Folga Branca'}
+                    {quickFolgaMode ? 'Última Branca' : 'Folga Branca'}
                   </th>
                   <th className="px-4 py-3 font-medium text-right">
-                    {quickFolgaMode ? 'Últ. Vermelha (Inicial)' : 'Folga Vermelha'}
+                    {quickFolgaMode ? 'Última Vermelha' : 'Folga Vermelha'}
                   </th>
                   <th className="px-4 py-3 font-medium text-right">Serviços</th>
-                  <th className="px-4 py-3 font-medium">Situação e Etiquetas</th>
+                  <th className="px-4 py-3 font-medium">Situação</th>
                   <th className="px-4 py-3 font-medium text-right">Ações</th>
                 </tr>
               </thead>
@@ -1240,7 +1259,7 @@ export function PersonnelView({
             <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <h3 className="text-base font-display font-bold text-ink truncate">
-                  {editingPerson ? 'Editar Dados do Militar' : 'Cadastrar Novo Militar'}
+                  {editingPerson ? 'Editar Militar' : 'Cadastrar Militar'}
                 </h3>
                 {!editingPerson && sessionAddedCount > 0 && (
                   <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-olive-soft text-olive tabular-nums whitespace-nowrap">
@@ -1269,7 +1288,7 @@ export function PersonnelView({
                       <strong>
                         {duplicateMatch.rank} {duplicateMatch.warName}
                       </strong>{' '}
-                      (Nº {duplicateMatch.number} · {duplicateMatch.platoon}).
+                      — Nº {duplicateMatch.number} · {duplicateMatch.platoon}.
                     </p>
                   </div>
                 </div>
@@ -1278,7 +1297,7 @@ export function PersonnelView({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-ink-secondary mb-1">
-                    Posto / Graduação *
+                    Posto ou Graduação *
                   </label>
                   <select
                     value={fRank}
@@ -1298,7 +1317,7 @@ export function PersonnelView({
 
                 <div>
                   <label className="block text-xs font-medium text-ink-secondary mb-1">
-                    Número / Antiguidade *
+                    Número *
                   </label>
                   <input
                     type="text"
@@ -1329,7 +1348,7 @@ export function PersonnelView({
 
                 <div>
                   <label className="block text-xs font-medium text-ink-secondary mb-1">
-                    Pelotão / Fração
+                    Pelotão ou Fração
                   </label>
                   <input
                     type="text"
@@ -1343,9 +1362,12 @@ export function PersonnelView({
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ink-secondary mb-1">
-                  Nome Completo (opcional)
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-xs font-medium text-ink-secondary">
+                    Nome Completo
+                  </label>
+                  <span className="text-[11px] text-ink-muted">Opcional</span>
+                </div>
                 <input
                   type="text"
                   value={fFullName}
@@ -1358,20 +1380,25 @@ export function PersonnelView({
               {/* Tags right in the add/edit form */}
               {data.tags.length > 0 && (
                 <div className="pt-3 border-t border-line">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label className="text-xs font-semibold text-ink-muted">
-                      Etiquetas / Segmento / Impedimentos (opcional)
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="text-xs font-semibold text-ink">
+                      Etiquetas e Segmento
                     </label>
-                    {fTagIds.length > 0 && (
+                    {fTagIds.length > 0 ? (
                       <button
                         type="button"
                         onClick={() => setFTagIds([])}
                         className="text-[11px] text-ink-muted hover:text-ink"
                       >
-                        Limpar ({fTagIds.length})
+                        Limpar seleção · {fTagIds.length}
                       </button>
+                    ) : (
+                      <span className="text-[11px] text-ink-muted">Opcional</span>
                     )}
                   </div>
+                  <p className="text-[11px] text-ink-muted mb-2">
+                    Associe segmento ou impedimentos aplicáveis a este militar.
+                  </p>
                   <div className="flex flex-wrap gap-1.5">
                     {data.tags.map((tag) => {
                       const selected = fTagIds.includes(tag.id);
@@ -1403,23 +1430,26 @@ export function PersonnelView({
                     return t && t.scope !== 'custom_posts';
                   }) && (
                     <p className="text-[11px] text-vermelha mt-1.5">
-                      Etiqueta de bloqueio total selecionada: o militar será salvo como <strong>INAPTO</strong>.
+                      Etiqueta de bloqueio total selecionada: o militar será salvo como <strong>Impedido</strong>.
                     </p>
                   )}
                 </div>
               )}
 
               <div className="pt-3 border-t border-line">
-                <p className="text-xs font-semibold text-ink-muted mb-1">
-                  Datas de Referência Inicial (Opcional)
-                </p>
-                <p className="text-xs text-ink-secondary mb-3">
-                  Preencha caso queira registrar o último serviço anterior ao início do uso do aplicativo para calcular a folga corretamente desde o primeiro dia.
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <p className="text-xs font-semibold text-ink">
+                    Folgas Iniciais
+                  </p>
+                  <span className="text-[11px] text-ink-muted">Opcional</span>
+                </div>
+                <p className="text-[11px] text-ink-muted mb-3">
+                  Informe a data do último serviço anterior ao uso do sistema para calcular a folga corretamente desde o primeiro dia.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-ink-secondary mb-1">
-                      Últ. Serviço Escala Branca
+                      Último Serviço — Branca
                     </label>
                     <input
                       type="date"
@@ -1430,7 +1460,7 @@ export function PersonnelView({
                   </div>
                   <div>
                     <label className="block text-xs text-ink-secondary mb-1">
-                      Últ. Serviço Escala Vermelha
+                      Último Serviço — Vermelha
                     </label>
                     <input
                       type="date"
@@ -1479,7 +1509,7 @@ export function PersonnelView({
             <div className="px-5 py-4 border-b border-line flex items-center justify-between">
               <div>
                 <h3 className="text-base font-display font-bold text-ink">
-                  Situação e Etiquetas de Impedimento
+                  Situação e Impedimentos
                 </h3>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   {readinessTarget.rank} {readinessTarget.warName} · Nº {readinessTarget.number} ·{' '}
@@ -1529,15 +1559,18 @@ export function PersonnelView({
                   }`}
                 >
                   <UserX className="h-4 w-4" />
-                  <span>Inapto (Impedido)</span>
+                  <span>Inapto ao Serviço</span>
                 </button>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-2">
-                    Etiquetas do militar (regras por serviço e impedimentos)
+                  <label className="block text-xs font-semibold text-ink">
+                    Etiquetas do Militar
                   </label>
+                  <p className="text-[11px] text-ink-muted mt-0.5 mb-2">
+                    Selecione impedimentos totais ou regras específicas por posto de serviço.
+                  </p>
                   <div className="flex flex-wrap gap-2">
                     {data.tags.map((tag) => {
                       const selected = rTagIds.includes(tag.id);
@@ -1602,10 +1635,8 @@ export function PersonnelView({
                 {/* Inline quick-create / edit tag */}
                 <div className="p-3 bg-canvas border border-line rounded-md space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-secondary">
-                      {editingTagId
-                        ? 'Editando etiqueta existente'
-                        : 'Criar nova etiqueta personalizada'}
+                    <p className="text-xs font-semibold text-ink">
+                      {editingTagId ? 'Editar Etiqueta' : 'Nova Etiqueta'}
                     </p>
                     {editingTagId && (
                       <button
@@ -1654,7 +1685,7 @@ export function PersonnelView({
                           : 'text-ink-secondary hover:text-ink'
                       }`}
                     >
-                      Inapto em todos
+                      Bloqueio Total
                     </button>
                     <button
                       type="button"
@@ -1665,7 +1696,7 @@ export function PersonnelView({
                           : 'text-ink-secondary hover:text-ink'
                       }`}
                     >
-                      Escolher por serviço
+                      Por Posto de Serviço
                     </button>
                   </div>
 
@@ -1728,9 +1759,12 @@ export function PersonnelView({
                     <div className="space-y-2">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-xs font-medium text-ink-secondary mb-1">
-                            Início do Impedimento (opcional)
-                          </label>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <label className="block text-xs font-medium text-ink-secondary">
+                              Início do Impedimento
+                            </label>
+                            <span className="text-[11px] text-ink-muted">Opcional</span>
+                          </div>
                           <input
                             type="date"
                             value={rStartDate}
@@ -1739,9 +1773,12 @@ export function PersonnelView({
                           />
                         </div>
                         <div>
-                          <label className="block text-xs font-medium text-ink-secondary mb-1">
-                            Data de Retorno / Liberação (opcional)
-                          </label>
+                          <div className="flex items-center justify-between gap-2 mb-1">
+                            <label className="block text-xs font-medium text-ink-secondary">
+                              Previsão de Retorno
+                            </label>
+                            <span className="text-[11px] text-ink-muted">Opcional</span>
+                          </div>
                           <input
                             type="date"
                             value={rReturnDate}
@@ -1751,14 +1788,17 @@ export function PersonnelView({
                         </div>
                       </div>
                       <p className="text-[11px] text-ink-muted">
-                        Ao definir datas, o motor de escala bloqueia o militar automaticamente apenas nesse período e o libera na data de retorno.
+                        Ao definir datas, o militar fica bloqueado apenas nesse intervalo e retorna automaticamente na data informada.
                       </p>
                     </div>
                   )}
                   <div>
-                    <label className="block text-xs font-medium text-ink-secondary mb-1">
-                      Observação / Documento
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-xs font-medium text-ink-secondary">
+                        Documento ou Observação
+                      </label>
+                      <span className="text-[11px] text-ink-muted">Opcional</span>
+                    </div>
                     <input
                       type="text"
                       value={rNote}
@@ -1817,12 +1857,12 @@ export function PersonnelView({
             <div className="p-5 overflow-y-auto space-y-5">
               {/* Summary by post */}
               <div>
-                <p className="text-xs font-semibold text-ink-muted mb-2">
-                  Postos já tirados por este militar
+                <p className="text-xs font-semibold text-ink mb-2">
+                  Resumo por Posto
                 </p>
                 {Object.keys(historyMetrics.postCounts).length === 0 ? (
                   <p className="text-xs text-ink-secondary">
-                    Nenhum serviço registrado nas escalas salvas ainda.
+                    Nenhum serviço registrado nas escalas confirmadas ainda.
                   </p>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1843,9 +1883,14 @@ export function PersonnelView({
 
               {/* Full chronological duty list */}
               <div>
-                <p className="text-xs font-semibold text-ink-muted mb-2">
-                  Histórico cronológico de escalas ({historyMetrics.history.length})
-                </p>
+                <div className="flex items-center gap-2 mb-2">
+                  <p className="text-xs font-semibold text-ink">
+                    Histórico Cronológico
+                  </p>
+                  <span className="px-1.5 py-0.5 rounded bg-surface-muted text-ink-secondary text-[11px] font-mono tabular-nums">
+                    {historyMetrics.history.length}
+                  </span>
+                </div>
                 {historyMetrics.history.length === 0 ? (
                   <p className="text-xs text-ink-secondary">Sem lançamentos no histórico.</p>
                 ) : (
@@ -1854,7 +1899,7 @@ export function PersonnelView({
                       <tr className="bg-canvas/70 border-b border-line text-left text-ink-muted">
                         <th className="px-3 py-2 font-medium">Data</th>
                         <th className="px-3 py-2 font-medium">Escala</th>
-                        <th className="px-3 py-2 font-medium">Posto Tirado</th>
+                        <th className="px-3 py-2 font-medium">Posto</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -1873,7 +1918,9 @@ export function PersonnelView({
                             >
                               {item.scaleType === 'vermelha' ? 'Vermelha' : 'Branca'}
                             </span>
-                            {item.isHoliday ? ' (Feriado)' : ''}
+                            {item.isHoliday && (
+                              <span className="ml-1.5 text-[11px] text-vermelha">· Feriado</span>
+                            )}
                           </td>
                           <td className="px-3 py-2 font-medium text-ink">{item.postName}</td>
                         </tr>

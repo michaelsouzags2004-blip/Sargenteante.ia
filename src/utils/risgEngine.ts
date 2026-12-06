@@ -571,13 +571,19 @@ export function autoBuildDailyRoster(
         targetDate
       ).filter((c) => c.category === 'intersticio_blocked').length;
 
+      const missingLabel =
+        missingInPost === 1 ? '1 vaga descoberta' : `${missingInPost} vagas descobertas`;
       if (blockedByIntersticio > 0) {
+        const blockedLabel =
+          blockedByIntersticio === 1
+            ? '1 militar apto bloqueado'
+            : `${blockedByIntersticio} militares aptos bloqueados`;
         warnings.push(
-          `${post.name}: ${missingInPost} vaga(s) descoberta(s) — há ${blockedByIntersticio} militar(es) apto(s) bloqueado(s) pelo interstício de ${intersticioHours}h.`
+          `${post.name}: ${missingLabel} — há ${blockedLabel} pelo interstício de ${intersticioHours}h.`
         );
       } else {
         warnings.push(
-          `${post.name}: ${missingInPost} vaga(s) descoberta(s) por falta de efetivo apto nas graduações configuradas (${post.allowedRanks.join(', ')}).`
+          `${post.name}: ${missingLabel} por falta de efetivo apto nas graduações elegíveis: ${post.allowedRanks.join(', ')}.`
         );
       }
     }

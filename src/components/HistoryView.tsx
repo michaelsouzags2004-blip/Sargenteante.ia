@@ -226,13 +226,14 @@ export function HistoryView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
         <div>
           <p className="text-xs text-ink-muted font-mono tabular-nums">
-            {data.rosters.length} escala(s) confirmada(s) no arquivo local
+            {data.rosters.length}{' '}
+            {data.rosters.length === 1 ? 'escala confirmada' : 'escalas confirmadas'} no arquivo local
           </p>
           <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
-            Histórico de Serviços e Equidade
+            Histórico de Serviços
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Consulte escalas confirmadas, verifique quem tirou cada posto e acompanhe a distribuição justa da Companhia.
+            Consulte escalas confirmadas, acompanhe o registro por posto e avalie o equilíbrio da distribuição.
           </p>
         </div>
 
@@ -246,7 +247,7 @@ export function HistoryView({
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            Escalas Salvas
+            Escalas Confirmadas
           </button>
           <button
             type="button"
@@ -284,7 +285,7 @@ export function HistoryView({
             onChange={(e) => setSearch(e.target.value)}
             placeholder={
               activeTab === 'rosters'
-                ? 'Buscar por militar, posto ou data (dd/mm)...'
+                ? 'Buscar por militar, posto ou data...'
                 : 'Buscar militar por nome, número ou graduação...'
             }
             className="w-full pl-9 pr-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
@@ -298,7 +299,7 @@ export function HistoryView({
               onChange={(e) => setScaleFilter(e.target.value as 'all' | 'branca' | 'vermelha')}
               className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
             >
-              <option value="all">Todas escalas (Branca e Vermelha)</option>
+              <option value="all">Todas as escalas</option>
               <option value="branca">Somente Escala Branca</option>
               <option value="vermelha">Somente Escala Vermelha</option>
             </select>
@@ -310,9 +311,7 @@ export function HistoryView({
               onChange={(e) => setPostFilter(e.target.value)}
               className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
             >
-              <option value="ALL">
-                {activeTab === 'rosters' ? 'Todos os postos' : 'Todos os postos (resumo geral)'}
-              </option>
+              <option value="ALL">Todos os postos</option>
               {allPostNames.map((name) => (
                 <option key={name} value={name}>
                   Posto: {name}
@@ -356,7 +355,7 @@ export function HistoryView({
               <Calendar className="h-7 w-7 text-ink-muted mx-auto mb-2" />
               <p className="text-sm font-medium text-ink">Nenhuma escala encontrada</p>
               <p className="text-xs text-ink-muted mt-1">
-                Ajuste os filtros ou salve uma nova escala diária na aba Montar Escala.
+                Ajuste os filtros ou confirme uma nova escala diária na seção Escala de Serviço.
               </p>
             </div>
           ) : (
@@ -391,7 +390,7 @@ export function HistoryView({
                         </span>
                         {roster.isHoliday && (
                           <span className="text-xs text-vermelha">
-                            · Feriado{roster.holidayName ? ` (${roster.holidayName})` : ''}
+                            · Feriado{roster.holidayName ? `: ${roster.holidayName}` : ''}
                           </span>
                         )}
                       </div>
@@ -415,10 +414,10 @@ export function HistoryView({
                         type="button"
                         onClick={() => setExportingRoster(roster)}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
-                        title="Exportar Aditamento em .docx ou PDF"
+                        title="Exportar Aditamento em Word ou PDF"
                       >
                         <FileText className="h-3.5 w-3.5" />
-                        <span>.docx / PDF</span>
+                        <span>Aditamento</span>
                       </button>
 
                       <button
@@ -482,7 +481,7 @@ export function HistoryView({
                             <span className="font-semibold text-ink shrink-0">
                               {post.name}{' '}
                               <span className="font-mono font-normal text-ink-muted">
-                                ({post.slots.length})
+                                · {post.slots.length} {post.slots.length === 1 ? 'vaga' : 'vagas'}
                               </span>
                             </span>
                             <div className="flex flex-wrap sm:justify-end gap-x-3 gap-y-1 text-ink-secondary">
@@ -490,7 +489,7 @@ export function HistoryView({
                                 m ? (
                                   <span key={`${post.id}-${idx}`} className="text-ink">
                                     {m.rank} <strong>{m.warName}</strong>{' '}
-                                    <span className="font-mono text-ink-muted">({m.number})</span>
+                                    <span className="font-mono text-ink-muted">· Nº {m.number}</span>
                                   </span>
                                 ) : (
                                   <span
@@ -511,19 +510,22 @@ export function HistoryView({
                     <div className="px-4 sm:px-5 py-2.5 bg-canvas/35 border-t border-line text-xs space-y-1">
                       <div className="flex items-center gap-1.5 font-semibold text-ink">
                         <ArrowLeftRight className="h-3.5 w-3.5 text-olive" />
-                        <span>Permutas / Substituições ({roster.swaps.length})</span>
+                        <span>Permutas e Substituições</span>
+                        <span className="px-1.5 py-0.5 rounded bg-surface-muted text-ink-secondary text-[11px] font-mono tabular-nums">
+                          {roster.swaps.length}
+                        </span>
                       </div>
                       {roster.swaps.map((sw) => {
                         const orig = personMap.get(sw.originalMilitaryId);
                         const repl = personMap.get(sw.replacementMilitaryId);
                         return (
                           <p key={sw.id} className="text-ink-secondary">
-                            • <strong>{sw.type === 'permuta' ? 'Permuta' : 'Substituição'}</strong> [{sw.postName}]:{' '}
+                            • <strong>{sw.type === 'permuta' ? 'Permuta' : 'Substituição'}</strong> · {sw.postName}:{' '}
                             {orig ? `${orig.number} ${orig.warName}` : sw.originalMilitaryId} →{' '}
                             <strong className="text-ink">
                               {repl ? `${repl.number} ${repl.warName}` : sw.replacementMilitaryId}
                             </strong>
-                            {sw.reason ? ` (${sw.reason})` : ''}
+                            {sw.reason ? ` — ${sw.reason}` : ''}
                           </p>
                         );
                       })}
@@ -532,7 +534,7 @@ export function HistoryView({
 
                   {roster.notes && (
                     <div className="px-4 sm:px-5 py-2.5 bg-canvas/50 border-t border-line text-xs text-ink-secondary">
-                      <strong>Obs:</strong> {roster.notes}
+                      <strong>Observações:</strong> {roster.notes}
                     </div>
                   )}
                 </article>
@@ -545,14 +547,19 @@ export function HistoryView({
       {/* Tab 2: Ledger of Who Pulled Each Post */}
       {activeTab === 'by_post' && (
         <div className="bg-surface border border-line rounded-md overflow-hidden">
-          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex items-center justify-between gap-2">
-            <h2 className="text-sm font-display font-semibold text-ink">
-              {postFilter === 'ALL'
-                ? 'Registro Geral de Serviços e Postos por Militar'
-                : `Militares que já tiraram: ${postFilter}`}
-            </h2>
-            <span className="text-xs font-mono text-ink-muted tabular-nums">
-              {postLedgerRows.length} militares
+          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex items-start justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-display font-semibold text-ink">
+                {postFilter === 'ALL'
+                  ? 'Serviços por Militar'
+                  : `Serviços no Posto — ${postFilter}`}
+              </h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                Total de serviços cumpridos e detalhamento por posto de cada militar.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap">
+              {postLedgerRows.length} {postLedgerRows.length === 1 ? 'militar' : 'militares'}
             </span>
           </div>
 
@@ -562,7 +569,7 @@ export function HistoryView({
                 <tr className="border-b border-line text-left text-xs text-ink-muted">
                   <th className="px-4 py-3 font-medium">Militar</th>
                   <th className="px-4 py-3 font-medium text-right">
-                    {postFilter === 'ALL' ? 'Total Serviços' : `Vezes em ${postFilter}`}
+                    {postFilter === 'ALL' ? 'Total de Serviços' : `Vezes em ${postFilter}`}
                   </th>
                   <th className="px-4 py-3 font-medium text-right">Última Data</th>
                   <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
@@ -606,17 +613,20 @@ export function HistoryView({
                         {postEntries.length === 0 ? (
                           <span className="text-ink-muted">Nenhum serviço registrado</span>
                         ) : (
-                          <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                          <div className="flex flex-wrap gap-1.5">
                             {postEntries.map(([pName, cnt]) => (
-                              <span key={pName} className="whitespace-nowrap">
+                              <span
+                                key={pName}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas border border-line whitespace-nowrap"
+                              >
                                 <span
                                   className={
                                     postFilter === pName ? 'font-semibold text-olive' : 'text-ink'
                                   }
                                 >
                                   {pName}
-                                </span>{' '}
-                                <span className="font-mono text-ink-muted">({cnt}x)</span>
+                                </span>
+                                <span className="font-mono text-ink-muted">· {cnt}x</span>
                               </span>
                             ))}
                           </div>
@@ -631,35 +641,40 @@ export function HistoryView({
         </div>
       )}
 
-      {/* Tab 3: Balanço da Escala (Cmt Cia) */}
+      {/* Tab 3: Balanço da Escala */}
       {activeTab === 'equity' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Média da Companhia</p>
+              <p className="text-xs font-medium text-ink-muted">Média da Subunidade</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.avg.toFixed(1)}
               </p>
               <p className="text-[11px] text-ink-secondary mt-0.5">
-                serviços/militar ({equityData.baseCount} {excludeInaptoFromAvg ? 'aptos' : 'ativos'})
+                Serviços por militar · base de {equityData.baseCount}{' '}
+                {excludeInaptoFromAvg ? 'aptos' : 'ativos'}
               </p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Quem Mais Tirou</p>
+              <p className="text-xs font-medium text-ink-muted">Maior Carga</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.maxTotal}
               </p>
-              <p className="text-[11px] text-ink-secondary mt-0.5">maior quantidade no período</p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">
+                Maior quantidade de serviços no período
+              </p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Quem Menos Tirou</p>
+              <p className="text-xs font-medium text-ink-muted">Menor Carga</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.minTotal}
               </p>
-              <p className="text-[11px] text-ink-secondary mt-0.5">menor quantidade no período</p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">
+                Menor quantidade de serviços no período
+              </p>
             </div>
             <div className="bg-surface border border-line rounded-md p-4">
-              <p className="text-xs text-ink-muted">Diferença (Maior − Menor)</p>
+              <p className="text-xs font-medium text-ink-muted">Diferença de Carga</p>
               <p
                 className={`text-2xl font-display font-bold font-mono tabular-nums mt-1 ${
                   equityData.spread >= 3 ? 'text-alerta' : 'text-olive'
@@ -668,11 +683,12 @@ export function HistoryView({
                 {equityData.spread}
               </p>
               <p className="text-[11px] text-ink-secondary mt-0.5">
+                Entre a maior e a menor carga ·{' '}
                 {equityData.spread <= 1
-                  ? 'Escala perfeitamente equilibrada'
+                  ? 'Equilíbrio ideal'
                   : equityData.spread === 2
-                  ? 'Equilíbrio normal'
-                  : 'Atenção: conferir sobrecarga'}
+                  ? 'Dentro do esperado'
+                  : 'Conferir sobrecarga'}
               </p>
             </div>
           </div>
@@ -681,20 +697,21 @@ export function HistoryView({
             <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-display font-semibold text-ink">
-                  Balanço de Serviços por Militar ({equityData.rosterCount} escala(s) no período)
+                  Distribuição por Militar
                 </h2>
                 <p className="text-[11px] text-ink-muted mt-0.5">
-                  Ordenado de quem mais serviu para quem menos serviu. Barras proporcionais ao maior total.
+                  {equityData.rosterCount}{' '}
+                  {equityData.rosterCount === 1 ? 'escala no período' : 'escalas no período'} · Ordenado da maior para a menor carga, com barras proporcionais.
                 </p>
               </div>
               <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-olive inline-block" />
-                  Branca (úteis)
+                  Escala Branca
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-vermelha inline-block" />
-                  Vermelha (FDS/fer.)
+                  Escala Vermelha
                 </span>
               </div>
             </div>
@@ -720,7 +737,7 @@ export function HistoryView({
                     let badgeLabel = 'Na média';
                     let badgeClass = 'bg-surface-muted text-ink-secondary';
                     if (person.status === 'inapto') {
-                      badgeLabel = 'Inapto / Afastado';
+                      badgeLabel = 'Impedido';
                       badgeClass = 'bg-vermelha-soft text-vermelha';
                     } else if (equityData.maxTotal > 0 && diffFromAvg >= 1.5) {
                       badgeLabel = 'Acima da média';

@@ -128,7 +128,7 @@ export function BatchImportModal({
     });
     if (parsed.length === 0) {
       setErrorMsg(
-        'Não foi possível identificar militares no texto colado. Verifique o formato (ex.: Nº, Nome de Guerra).'
+        'Não foi possível identificar militares no texto colado. Verifique o formato, como número e nome de guerra.'
       );
       return;
     }
@@ -178,7 +178,7 @@ export function BatchImportModal({
       return;
     }
     if (!aiText.trim() && !aiFile) {
-      setErrorMsg('Envie uma foto/PDF ou cole o texto da relação nominal para a IA extrair.');
+      setErrorMsg('Envie uma foto ou PDF, ou cole o texto da relação nominal para extração.');
       return;
     }
 
@@ -244,9 +244,17 @@ export function BatchImportModal({
     const result = onImport(incoming, duplicateStrategy);
 
     const parts: string[] = [];
-    if (result.added > 0) parts.push(`${result.added} adicionado(s)`);
-    if (result.updated > 0) parts.push(`${result.updated} atualizado(s)`);
-    if (result.skipped > 0) parts.push(`${result.skipped} duplicado(s) ignorado(s)`);
+    if (result.added > 0) {
+      parts.push(result.added === 1 ? '1 adicionado' : `${result.added} adicionados`);
+    }
+    if (result.updated > 0) {
+      parts.push(result.updated === 1 ? '1 atualizado' : `${result.updated} atualizados`);
+    }
+    if (result.skipped > 0) {
+      parts.push(
+        result.skipped === 1 ? '1 duplicado ignorado' : `${result.skipped} duplicados ignorados`
+      );
+    }
 
     onNotify(
       parts.length > 0
@@ -270,7 +278,7 @@ export function BatchImportModal({
               Importar Efetivo em Lote
             </h3>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Cole do Excel/WhatsApp, envie uma planilha (.xlsx/.csv) ou extraia de foto/PDF com IA e revise antes de salvar.
+              Cole uma relação, envie uma planilha Excel ou CSV, ou extraia dados de imagem e PDF com IA.
             </p>
           </div>
           <button
@@ -297,8 +305,8 @@ export function BatchImportModal({
                 },
                 {
                   id: 'spreadsheet',
-                  label: 'Planilha (.csv / .xlsx)',
-                  sub: 'Upload + modelo pronto',
+                  label: 'Enviar Planilha',
+                  sub: 'Arquivos CSV ou Excel',
                   icon: FileSpreadsheet,
                 },
                 {
@@ -339,13 +347,18 @@ export function BatchImportModal({
 
           {/* Shared Batch Defaults */}
           <div className="p-3.5 bg-canvas border border-line rounded-md space-y-3">
-            <p className="text-xs font-semibold text-ink-secondary">
-              Valores padrão para o lote (aplicados quando a linha não informar)
-            </p>
+            <div>
+              <p className="text-xs font-semibold text-ink">
+                Valores Padrão do Lote
+              </p>
+              <p className="text-[11px] text-ink-muted mt-0.5">
+                Aplicados automaticamente quando a linha importada não informar o dado.
+              </p>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-[11px] font-medium text-ink-muted mb-1">
-                  Posto / Graduação padrão
+                  Posto ou Graduação Padrão
                 </label>
                 <select
                   value={defaultRank}
@@ -361,7 +374,7 @@ export function BatchImportModal({
               </div>
               <div>
                 <label className="block text-[11px] font-medium text-ink-muted mb-1">
-                  Pelotão / Fração padrão
+                  Pelotão ou Fração Padrão
                 </label>
                 <input
                   type="text"
@@ -381,9 +394,15 @@ export function BatchImportModal({
 
             {data.tags.length > 0 && (
               <div>
-                <label className="block text-[11px] font-medium text-ink-muted mb-1.5">
-                  Etiquetas padrão para aplicar a todos do lote (opcional — ex.: SEG MASC, SEG FEM)
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label className="block text-[11px] font-medium text-ink-muted">
+                    Etiquetas Padrão
+                  </label>
+                  <span className="text-[11px] text-ink-muted">Opcional</span>
+                </div>
+                <p className="text-[11px] text-ink-muted mb-2">
+                  Aplicadas a todos os militares deste lote, como segmento ou restrição comum.
+                </p>
                 <div className="flex flex-wrap gap-1.5">
                   {data.tags.map((tag) => {
                     const selected = defaultTagIds.includes(tag.id);
@@ -412,11 +431,16 @@ export function BatchImportModal({
           {activeTab === 'paste' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-xs font-semibold text-ink">
-                  Cole os dados (um militar por linha)
-                </label>
+                <div>
+                  <label className="text-xs font-semibold text-ink">
+                    Lista de Militares
+                  </label>
+                  <p className="text-[11px] text-ink-muted">
+                    Informe um militar por linha.
+                  </p>
+                </div>
                 <span className="text-[11px] text-ink-muted font-mono tabular-nums">
-                  {livePasteLineCount} linha(s)
+                  {livePasteLineCount} {livePasteLineCount === 1 ? 'linha' : 'linhas'}
                 </span>
               </div>
               <textarea
@@ -428,7 +452,7 @@ export function BatchImportModal({
               />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-[11px] text-ink-muted">
-                  Detecta automaticamente separadores (Tab do Excel, ponto e vírgula, vírgula, barra) e cabeçalhos.
+                  Reconhece automaticamente tabulação do Excel, ponto e vírgula, vírgula, barra e cabeçalhos.
                 </p>
                 <button
                   type="button"
@@ -448,10 +472,10 @@ export function BatchImportModal({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-olive-soft/60 border border-olive/20 rounded-md">
                 <div>
                   <p className="text-xs font-semibold text-ink">
-                    Quer começar com uma planilha pronta?
+                    Planilha Modelo
                   </p>
                   <p className="text-[11px] text-ink-secondary mt-0.5">
-                    Baixe o modelo CSV já configurado para abrir direto no Excel com colunas de Graduação, Nº, Nome de Guerra, Pelotão, Etiquetas e Folgas Iniciais.
+                    Baixe o arquivo CSV pronto para Excel com colunas de Graduação, Nº, Nome de Guerra, Pelotão, Etiquetas e Folgas Iniciais.
                   </p>
                 </div>
                 <button
@@ -460,7 +484,7 @@ export function BatchImportModal({
                   className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md bg-surface border border-olive/30 text-olive hover:bg-olive-soft whitespace-nowrap shrink-0"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>Baixar Planilha Modelo (.csv)</span>
+                  <span>Baixar Modelo CSV</span>
                 </button>
               </div>
 
@@ -488,11 +512,13 @@ export function BatchImportModal({
                 )}
                 <span className="text-xs font-semibold text-ink">
                   {sheetFileName
-                    ? `Arquivo carregado: ${sheetFileName} (clique para trocar)`
-                    : 'Clique para selecionar arquivo .xlsx, .csv ou .tsv'}
+                    ? `Arquivo carregado: ${sheetFileName}`
+                    : 'Selecionar arquivo Excel, CSV ou TSV'}
                 </span>
                 <span className="text-[11px] text-ink-muted">
-                  Processamento 100% local no seu aparelho — nenhum dado é enviado para fora.
+                  {sheetFileName
+                    ? 'Clique novamente para substituir o arquivo. Processamento 100% local.'
+                    : 'Processamento local no navegador — nenhum dado é enviado para fora.'}
                 </span>
               </button>
             </div>
@@ -529,7 +555,7 @@ export function BatchImportModal({
                         type="password"
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
-                        placeholder="Cole sua GEMINI_API_KEY (salva apenas neste navegador)"
+                        placeholder="Cole sua chave de API do Google Gemini"
                         className="flex-1 px-2.5 py-1.5 text-xs font-mono border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
                       />
                       <button
@@ -541,7 +567,7 @@ export function BatchImportModal({
                       </button>
                     </div>
                     <p className="text-[11px] text-ink-muted">
-                      A chave fica armazenada somente no <code className="font-mono">localStorage</code> do seu navegador e é usada diretamente na chamada ao Gemini (<code className="font-mono">store: false</code>).
+                      Armazenada somente no navegador local e utilizada diretamente na requisição à API do Gemini, sem retenção de dados.
                     </p>
                   </div>
                 )}
@@ -550,9 +576,12 @@ export function BatchImportModal({
               {/* File + Freeform Text input for AI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">
-                    Foto de lista / quadro ou PDF (opcional)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-semibold text-ink">
+                      Imagem ou PDF
+                    </label>
+                    <span className="text-[11px] text-ink-muted">Opcional</span>
+                  </div>
                   <input
                     ref={aiFileInputRef}
                     type="file"
@@ -591,10 +620,10 @@ export function BatchImportModal({
                           onClick={() => aiFileInputRef.current?.click()}
                           className="text-xs font-semibold text-olive hover:underline"
                         >
-                          Selecionar foto (JPG/PNG) ou PDF
+                          Selecionar foto ou PDF
                         </button>
                         <p className="text-[11px] text-ink-muted">
-                          Ideal para foto de relação nominal, boletim interno ou PDF de efetivo.
+                          Aceita JPG, PNG, WebP ou PDF de relações nominais e boletins.
                         </p>
                       </>
                     )}
@@ -602,14 +631,17 @@ export function BatchImportModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-ink mb-1.5">
-                    Texto bagunçado / WhatsApp / Boletim (opcional)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <label className="block text-xs font-semibold text-ink">
+                      Texto Livre
+                    </label>
+                    <span className="text-[11px] text-ink-muted">Opcional</span>
+                  </div>
                   <textarea
                     rows={5}
                     value={aiText}
                     onChange={(e) => setAiText(e.target.value)}
-                    placeholder="Ex.: Relação do 2º Pel: Cb 104 Mendes, Sd EV 210 Costa (baixado), Sd EV 211 Ramos, 3º Sgt 08 Alves em curso..."
+                    placeholder="Cole mensagens do WhatsApp, trechos de boletim ou relações nominais..."
                     className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive min-h-[126px]"
                   />
                 </div>
@@ -651,15 +683,16 @@ export function BatchImportModal({
             <div className="border border-line rounded-md overflow-hidden">
               <div className="px-4 py-3 bg-canvas border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-ink">
-                    Pré-visualização ({drafts.length} militar{drafts.length === 1 ? '' : 'es'})
+                  <span className="font-semibold text-ink">Pré-visualização</span>
+                  <span className="px-2 py-0.5 rounded bg-surface-muted text-ink-secondary font-mono text-[11px] font-semibold tabular-nums">
+                    {drafts.length} {drafts.length === 1 ? 'militar' : 'militares'}
                   </span>
                   <span className="px-2 py-0.5 rounded bg-olive-soft text-olive font-mono text-[11px] font-semibold tabular-nums">
-                    {newCount} novo(s)
+                    {newCount} {newCount === 1 ? 'novo' : 'novos'}
                   </span>
                   {duplicateCount > 0 && (
                     <span className="px-2 py-0.5 rounded bg-alerta-soft border border-alerta-line text-alerta font-mono text-[11px] font-semibold tabular-nums">
-                      {duplicateCount} duplicado(s)
+                      {duplicateCount} {duplicateCount === 1 ? 'duplicado' : 'duplicados'}
                     </span>
                   )}
                 </div>
@@ -675,7 +708,7 @@ export function BatchImportModal({
                       className="text-xs px-2 py-1 border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
                     >
                       <option value="skip_duplicates">Pular duplicados</option>
-                      <option value="update_duplicates">Atualizar existentes (mantém histórico)</option>
+                      <option value="update_duplicates">Atualizar existentes preservando histórico</option>
                       <option value="add_all">Adicionar mesmo assim</option>
                     </select>
                   </div>
@@ -686,7 +719,7 @@ export function BatchImportModal({
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-surface-muted border-b border-line text-left text-ink-muted z-10">
                     <tr>
-                      <th className="px-2.5 py-2 font-medium w-28">Grad</th>
+                      <th className="px-2.5 py-2 font-medium w-28">Graduação</th>
                       <th className="px-2.5 py-2 font-medium w-20">Nº</th>
                       <th className="px-2.5 py-2 font-medium min-w-[150px]">Nome de Guerra</th>
                       <th className="px-2.5 py-2 font-medium w-28">Pelotão</th>
@@ -751,8 +784,8 @@ export function BatchImportModal({
                             />
                             {duplicateOf && (
                               <p className="text-[10px] text-alerta font-medium mt-0.5">
-                                Já existe: {duplicateOf.rank} {duplicateOf.warName} (Nº{' '}
-                                {duplicateOf.number})
+                                Já existe: {duplicateOf.rank} {duplicateOf.warName} · Nº{' '}
+                                {duplicateOf.number}
                               </p>
                             )}
                           </td>
@@ -857,8 +890,8 @@ export function BatchImportModal({
               className="px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 transition-colors"
             >
               {duplicateStrategy === 'update_duplicates' && duplicateCount > 0
-                ? `Importar / Atualizar ${drafts.length} Militar(es)`
-                : `Importar ${effectiveImportCount} Militar(es)`}
+                ? `Importar e Atualizar ${drafts.length} ${drafts.length === 1 ? 'Militar' : 'Militares'}`
+                : `Importar ${effectiveImportCount} ${effectiveImportCount === 1 ? 'Militar' : 'Militares'}`}
             </button>
           </div>
         </div>

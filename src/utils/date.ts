@@ -142,11 +142,11 @@ export function formatLongDateBR(iso: string): string {
 export function formatRestDuration(hours: number | null): string {
   if (hours === null) return 'Sem serviço anterior';
   if (hours < 0) return 'Mesmo dia';
-  if (hours === 0) return '0h (seguido)';
+  if (hours === 0) return '0h · serviço seguido';
   const days = Math.floor(hours / 24);
   const rem = hours % 24;
   if (rem === 0) {
-    return `${hours}h (${days} ${days === 1 ? 'dia livre' : 'dias livres'})`;
+    return `${hours}h · ${days} ${days === 1 ? 'dia livre' : 'dias livres'}`;
   }
   return `${hours}h`;
 }
