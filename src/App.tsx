@@ -161,6 +161,9 @@ export default function App() {
                 onUpsertPersonnel={store.upsertPersonnel}
                 onDeletePersonnel={store.deletePersonnel}
                 onUpdateReadiness={store.updatePersonnelReadiness}
+                onBulkImportPersonnel={store.bulkImportPersonnel}
+                onBulkUpdatePersonnel={store.bulkUpdatePersonnel}
+                onUpdateInitialDates={store.updatePersonnelInitialDates}
                 onUpsertTag={store.upsertTag}
                 onNotify={notify}
               />
