@@ -43,7 +43,8 @@ export interface Personnel {
   status: ReadinessStatus;
   impedimentTagIds: string[];
   impedimentNote?: string;
-  returnDate?: string; // YYYY-MM-DD optional expected return
+  impedimentStartDate?: string; // YYYY-MM-DD optional start of scheduled impediment
+  returnDate?: string; // YYYY-MM-DD optional expected return (auto-apto on/after this date)
   initialLastBrancaDate?: string; // Optional baseline for migration
   initialLastVermelhaDate?: string; // Optional baseline for migration
   active: boolean;
@@ -73,6 +74,16 @@ export interface DailyRosterPost {
   slots: DailyRosterSlot[];
 }
 
+export interface DutySwapRecord {
+  id: string;
+  postName: string;
+  originalMilitaryId: string;
+  replacementMilitaryId: string;
+  type: 'permuta' | 'substituicao';
+  reason?: string;
+  createdAt: string; // ISO timestamp
+}
+
 export interface DailyRoster {
   id: string;
   date: string; // YYYY-MM-DD
@@ -81,10 +92,30 @@ export interface DailyRoster {
   holidayName?: string;
   intersticioHours: number; // 0, 24, 48, 72, or custom hours
   posts: DailyRosterPost[];
+  swaps?: DutySwapRecord[];
   notes?: string;
   aditamentoNumber?: string; // Ex.: "241/26"
   savedAt: string; // ISO timestamp
 }
+
+export interface HolidayEntry {
+  id: string;
+  date: string; // "MM-DD" when recurring=true, or "YYYY-MM-DD" for specific year
+  name: string;
+  recurring: boolean;
+}
+
+export const DEFAULT_HOLIDAYS: HolidayEntry[] = [
+  { id: 'hol-01-01', date: '01-01', name: 'Confraternização Universal', recurring: true },
+  { id: 'hol-04-21', date: '04-21', name: 'Tiradentes', recurring: true },
+  { id: 'hol-05-01', date: '05-01', name: 'Dia do Trabalho', recurring: true },
+  { id: 'hol-09-07', date: '09-07', name: 'Independência do Brasil', recurring: true },
+  { id: 'hol-10-12', date: '10-12', name: 'Nossa Senhora Aparecida', recurring: true },
+  { id: 'hol-11-02', date: '11-02', name: 'Finados', recurring: true },
+  { id: 'hol-11-15', date: '11-15', name: 'Proclamação da República', recurring: true },
+  { id: 'hol-11-20', date: '11-20', name: 'Dia da Consciência Negra', recurring: true },
+  { id: 'hol-12-25', date: '12-25', name: 'Natal', recurring: true },
+];
 
 export interface AditamentoConfig {
   ministryLine: string;
@@ -134,6 +165,8 @@ export interface CompanyConfig {
   ranks: RankOption[];
   customRanks?: RankOption[];
   aditamento?: AditamentoConfig;
+  holidays?: HolidayEntry[];
+  lastBackupAt?: string; // ISO timestamp of last JSON export
 }
 
 export interface AppData {

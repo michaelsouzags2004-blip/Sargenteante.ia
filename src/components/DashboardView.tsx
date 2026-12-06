@@ -4,6 +4,7 @@ import {
   CalendarCheck,
   CheckCircle2,
   ClipboardCheck,
+  Download,
   UserCheck,
   UserX,
 } from 'lucide-react';
@@ -11,6 +12,7 @@ import { useMemo, useState } from 'react';
 import { AppData, NavSection, ScaleType } from '../types/roster';
 import {
   addDaysISO,
+  diffDays,
   formatDateBR,
   formatLongDateBR,
   formatRestDuration,
@@ -30,6 +32,7 @@ interface DashboardViewProps {
   onNavigate: (section: NavSection) => void;
   onOpenBuilderForDate: (date: string) => void;
   onMarkApto: (militaryId: string) => void;
+  onQuickBackup?: () => void;
 }
 
 export function DashboardView({
@@ -37,6 +40,7 @@ export function DashboardView({
   onNavigate,
   onOpenBuilderForDate,
   onMarkApto,
+  onQuickBackup,
 }: DashboardViewProps) {
   const today = todayISO();
   const tomorrow = addDaysISO(today, 1);
@@ -131,6 +135,17 @@ export function DashboardView({
       ? Math.round((aptoList.length / activePersonnel.length) * 100)
       : 0;
 
+  const daysSinceBackup = useMemo(() => {
+    if (!data.config.lastBackupAt) return null;
+    const backupDateISO = data.config.lastBackupAt.slice(0, 10);
+    return Math.max(0, diffDays(today, backupDateISO));
+  }, [data.config.lastBackupAt, today]);
+
+  const showBackupReminder =
+    Boolean(onQuickBackup) &&
+    data.rosters.length > 0 &&
+    (daysSinceBackup === null || daysSinceBackup >= 7);
+
   return (
     <div className="space-y-6">
       {/* Contextual operational header */}
@@ -165,6 +180,33 @@ export function DashboardView({
           </button>
         </div>
       </div>
+
+      {/* Automatic Backup Reminder Banner */}
+      {showBackupReminder && onQuickBackup && (
+        <div className="bg-surface border border-alerta-line rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs">
+            <AlertTriangle className="h-4 w-4 text-alerta shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-ink">
+                {daysSinceBackup === null
+                  ? 'Nenhum backup local (.json) foi exportado ainda'
+                  : `Último backup local realizado há ${daysSinceBackup} dias`}
+              </p>
+              <p className="text-ink-secondary mt-0.5">
+                Como os dados ficam salvos apenas neste navegador, salve uma cópia de segurança para não perder o histórico de {data.rosters.length} escala(s).
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onQuickBackup}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap self-start sm:self-center shrink-0"
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Fazer Backup Agora (.json)</span>
+          </button>
+        </div>
+      )}
 
       {/* Return date alert if any soldier's impediment period has ended */}
       {expiredImpediments.length > 0 && (

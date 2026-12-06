@@ -1,8 +1,18 @@
-import { Calendar, FileText, Pencil, Search, Trash2 } from 'lucide-react';
+import {
+  ArrowLeftRight,
+  BarChart3,
+  Calendar,
+  Copy,
+  FileText,
+  Pencil,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { AppData, DailyRoster } from '../types/roster';
-import { formatDateBR, formatWeekdayBR, todayISO } from '../utils/date';
+import { addDaysISO, formatDateBR, formatWeekdayBR, todayISO } from '../utils/date';
 import { computeAllMetrics, getRankOrder } from '../utils/risgEngine';
+import { copyTextToClipboard, formatRosterForWhatsApp } from '../utils/whatsappFormatter';
 import { DocxExportModal } from './DocxExportModal';
 
 interface HistoryViewProps {
@@ -13,6 +23,8 @@ interface HistoryViewProps {
   onNotify: (message: string, tone?: 'success' | 'warning') => void;
 }
 
+type EquityPeriod = 'all' | '30d' | 'month' | 'year';
+
 export function HistoryView({
   data,
   onEditRoster,
@@ -20,10 +32,11 @@ export function HistoryView({
   onDeleteRoster,
   onNotify,
 }: HistoryViewProps) {
-  const [activeTab, setActiveTab] = useState<'rosters' | 'by_post'>('rosters');
+  const [activeTab, setActiveTab] = useState<'rosters' | 'by_post' | 'equity'>('rosters');
   const [search, setSearch] = useState('');
   const [scaleFilter, setScaleFilter] = useState<'all' | 'branca' | 'vermelha'>('all');
   const [postFilter, setPostFilter] = useState<string>('ALL');
+  const [equityPeriod, setEquityPeriod] = useState<EquityPeriod>('all');
   const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
   const [exportingRoster, setExportingRoster] = useState<DailyRoster | null>(null);
 
@@ -120,6 +133,85 @@ export function HistoryView({
       });
   }, [data.personnel, data.config.ranks, metricsMap, postFilter, search]);
 
+  // Equity Analytics for Cmt Cia
+  const equityData = useMemo(() => {
+    const today = todayISO();
+    const minDate =
+      equityPeriod === '30d'
+        ? addDaysISO(today, -30)
+        : equityPeriod === 'month'
+        ? `${today.slice(0, 7)}-01`
+        : equityPeriod === 'year'
+        ? `${today.slice(0, 4)}-01-01`
+        : '';
+
+    const periodRosters = minDate
+      ? data.rosters.filter((r) => r.date >= minDate)
+      : data.rosters;
+
+    const countsById = new Map<string, { branca: number; vermelha: number; total: number }>();
+    for (const r of periodRosters) {
+      for (const p of r.posts) {
+        for (const s of p.slots) {
+          if (!s.militaryId) continue;
+          const entry = countsById.get(s.militaryId) || { branca: 0, vermelha: 0, total: 0 };
+          if (r.scaleType === 'vermelha') entry.vermelha += 1;
+          else entry.branca += 1;
+          entry.total += 1;
+          countsById.set(s.militaryId, entry);
+        }
+      }
+    }
+
+    const q = search.trim().toLowerCase();
+    const active = data.personnel.filter((p) => p.active);
+    const allRows = active.map((person) => {
+      const c = countsById.get(person.id) || { branca: 0, vermelha: 0, total: 0 };
+      return { person, ...c };
+    });
+
+    const totalDutiesSum = allRows.reduce((acc, r) => acc + r.total, 0);
+    const avg = allRows.length > 0 ? totalDutiesSum / allRows.length : 0;
+    const maxTotal = allRows.reduce((m, r) => Math.max(m, r.total), 0);
+    const minTotal = allRows.length > 0 ? allRows.reduce((m, r) => Math.min(m, r.total), Infinity) : 0;
+    const spread = maxTotal - (minTotal === Infinity ? 0 : minTotal);
+
+    const filteredRows = allRows
+      .filter(({ person }) => {
+        if (!q) return true;
+        return (
+          person.warName.toLowerCase().includes(q) ||
+          person.number.toLowerCase().includes(q) ||
+          person.rank.toLowerCase().includes(q) ||
+          person.platoon.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (b.total !== a.total) return b.total - a.total;
+        if (b.vermelha !== a.vermelha) return b.vermelha - a.vermelha;
+        return a.person.warName.localeCompare(b.person.warName, 'pt-BR');
+      });
+
+    return {
+      rows: filteredRows,
+      rosterCount: periodRosters.length,
+      avg,
+      maxTotal,
+      minTotal: minTotal === Infinity ? 0 : minTotal,
+      spread,
+    };
+  }, [data.personnel, data.rosters, equityPeriod, search]);
+
+  const handleCopyRosterWhatsApp = async (roster: DailyRoster) => {
+    const text = formatRosterForWhatsApp(roster, data.personnel, data.config);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      onNotify(`Escala de ${formatDateBR(roster.date)} copiada para o WhatsApp.`);
+    } else {
+      onNotify('Não foi possível copiar para a área de transferência.', 'warning');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -129,35 +221,47 @@ export function HistoryView({
             {data.rosters.length} escala(s) confirmada(s) no arquivo local
           </p>
           <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
-            Histórico de Serviços e Postos
+            Histórico de Serviços e Equidade
           </h1>
           <p className="text-sm text-ink-secondary mt-1">
-            Consulte todas as escalas confirmadas e verifique exatamente quem já tirou cada posto de serviço.
+            Consulte escalas confirmadas, verifique quem tirou cada posto e acompanhe a distribuição justa da Companhia.
           </p>
         </div>
 
-        <div className="flex items-center p-1 bg-surface-muted rounded-md border border-line shrink-0">
+        <div className="flex flex-wrap items-center p-1 bg-surface-muted rounded-md border border-line shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('rosters')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
               activeTab === 'rosters'
                 ? 'bg-surface text-ink shadow-xs'
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            Escalas Diárias Salvas
+            Escalas Salvas
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('by_post')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
               activeTab === 'by_post'
                 ? 'bg-surface text-ink shadow-xs'
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            Quem Já Tirou Cada Posto
+            Por Posto
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('equity')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+              activeTab === 'equity'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span>Equidade (Cmt Cia)</span>
           </button>
         </div>
       </div>
@@ -192,20 +296,35 @@ export function HistoryView({
             </select>
           )}
 
-          <select
-            value={postFilter}
-            onChange={(e) => setPostFilter(e.target.value)}
-            className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
-          >
-            <option value="ALL">
-              {activeTab === 'rosters' ? 'Todos os postos' : 'Todos os postos (resumo geral)'}
-            </option>
-            {allPostNames.map((name) => (
-              <option key={name} value={name}>
-                Posto: {name}
+          {activeTab !== 'equity' && (
+            <select
+              value={postFilter}
+              onChange={(e) => setPostFilter(e.target.value)}
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+            >
+              <option value="ALL">
+                {activeTab === 'rosters' ? 'Todos os postos' : 'Todos os postos (resumo geral)'}
               </option>
-            ))}
-          </select>
+              {allPostNames.map((name) => (
+                <option key={name} value={name}>
+                  Posto: {name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {activeTab === 'equity' && (
+            <select
+              value={equityPeriod}
+              onChange={(e) => setEquityPeriod(e.target.value as EquityPeriod)}
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+            >
+              <option value="all">Todo o período registrado</option>
+              <option value="30d">Últimos 30 dias</option>
+              <option value="month">Este mês</option>
+              <option value="year">Este ano</option>
+            </select>
+          )}
         </div>
       </div>
 
@@ -261,15 +380,25 @@ export function HistoryView({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleCopyRosterWhatsApp(roster)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                        title="Copiar escala para WhatsApp"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => setExportingRoster(roster)}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
-                        title="Exportar Aditamento em .docx"
+                        title="Exportar Aditamento em .docx ou PDF"
                       >
                         <FileText className="h-3.5 w-3.5" />
-                        <span>.docx</span>
+                        <span>.docx / PDF</span>
                       </button>
 
                       <button
@@ -357,6 +486,29 @@ export function HistoryView({
                         );
                       })}
                   </div>
+
+                  {roster.swaps && roster.swaps.length > 0 && (
+                    <div className="px-4 sm:px-5 py-2.5 bg-canvas/35 border-t border-line text-xs space-y-1">
+                      <div className="flex items-center gap-1.5 font-semibold text-ink">
+                        <ArrowLeftRight className="h-3.5 w-3.5 text-olive" />
+                        <span>Permutas / Substituições ({roster.swaps.length})</span>
+                      </div>
+                      {roster.swaps.map((sw) => {
+                        const orig = personMap.get(sw.originalMilitaryId);
+                        const repl = personMap.get(sw.replacementMilitaryId);
+                        return (
+                          <p key={sw.id} className="text-ink-secondary">
+                            • <strong>{sw.type === 'permuta' ? 'Permuta' : 'Substituição'}</strong> [{sw.postName}]:{' '}
+                            {orig ? `${orig.number} ${orig.warName}` : sw.originalMilitaryId} →{' '}
+                            <strong className="text-ink">
+                              {repl ? `${repl.number} ${repl.warName}` : sw.replacementMilitaryId}
+                            </strong>
+                            {sw.reason ? ` (${sw.reason})` : ''}
+                          </p>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   {roster.notes && (
                     <div className="px-4 sm:px-5 py-2.5 bg-canvas/50 border-t border-line text-xs text-ink-secondary">
@@ -455,6 +607,146 @@ export function HistoryView({
                 })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Painel de Equidade para o Cmt Cia */}
+      {activeTab === 'equity' && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-surface border border-line rounded-md p-4">
+              <p className="text-xs text-ink-muted">Média da Companhia</p>
+              <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
+                {equityData.avg.toFixed(1)}
+              </p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">
+                serviços/militar em {equityData.rosterCount} escala(s)
+              </p>
+            </div>
+            <div className="bg-surface border border-line rounded-md p-4">
+              <p className="text-xs text-ink-muted">Maior Carga</p>
+              <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
+                {equityData.maxTotal}
+              </p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">máximo tirado no período</p>
+            </div>
+            <div className="bg-surface border border-line rounded-md p-4">
+              <p className="text-xs text-ink-muted">Menor Carga</p>
+              <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
+                {equityData.minTotal}
+              </p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">mínimo tirado no período</p>
+            </div>
+            <div className="bg-surface border border-line rounded-md p-4">
+              <p className="text-xs text-ink-muted">Diferença (Amplitude)</p>
+              <p
+                className={`text-2xl font-display font-bold font-mono tabular-nums mt-1 ${
+                  equityData.spread >= 3 ? 'text-alerta' : 'text-olive'
+                }`}
+              >
+                {equityData.spread}
+              </p>
+              <p className="text-[11px] text-ink-secondary mt-0.5">
+                {equityData.spread <= 1
+                  ? 'Distribuição muito equilibrada'
+                  : equityData.spread === 2
+                  ? 'Equilíbrio normal'
+                  : 'Atenção: disparidade relevante'}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-surface border border-line rounded-md overflow-hidden">
+            <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Ranking de Serviços por Militar (Branca vs. Vermelha)
+              </h2>
+              <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-olive inline-block" />
+                  Branca
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-xs bg-vermelha inline-block" />
+                  Vermelha
+                </span>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-line text-left text-xs text-ink-muted">
+                    <th className="px-4 py-3 font-medium">Militar</th>
+                    <th className="px-4 py-3 font-medium text-right">Total</th>
+                    <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
+                    <th className="px-4 py-3 font-medium w-64">Distribuição</th>
+                    <th className="px-4 py-3 font-medium text-right">Situação</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {equityData.rows.map(({ person, branca, vermelha, total }) => {
+                    const denom = Math.max(1, equityData.maxTotal);
+                    const brancaPct = (branca / denom) * 100;
+                    const vermelhaPct = (vermelha / denom) * 100;
+                    const diffFromAvg = total - equityData.avg;
+
+                    let badgeLabel = 'Na média';
+                    let badgeClass = 'bg-surface-muted text-ink-secondary';
+                    if (equityData.maxTotal > 0 && diffFromAvg >= 1.5) {
+                      badgeLabel = 'Acima da média';
+                      badgeClass = 'bg-alerta-soft text-alerta';
+                    } else if (equityData.maxTotal > 0 && diffFromAvg <= -1.5) {
+                      badgeLabel = 'Abaixo da média';
+                      badgeClass = 'bg-olive-soft text-olive';
+                    }
+
+                    return (
+                      <tr key={person.id} className="hover:bg-canvas/60">
+                        <td className="px-4 py-2.5 whitespace-nowrap">
+                          <span className="font-semibold text-ink">
+                            {person.rank} {person.warName}
+                          </span>
+                          <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
+                            Nº {person.number}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-ink">
+                          {total}
+                        </td>
+                        <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                          <span className="text-ink">{branca}B</span>
+                          <span className="mx-1 text-line-strong">/</span>
+                          <span className="text-vermelha">{vermelha}V</span>
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <div className="h-2.5 w-full bg-surface-muted rounded-full overflow-hidden flex">
+                            {brancaPct > 0 && (
+                              <div
+                                className="h-full bg-olive"
+                                style={{ width: `${brancaPct}%` }}
+                              />
+                            )}
+                            {vermelhaPct > 0 && (
+                              <div
+                                className="h-full bg-vermelha"
+                                style={{ width: `${vermelhaPct}%` }}
+                              />
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${badgeClass}`}>
+                            {badgeLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}

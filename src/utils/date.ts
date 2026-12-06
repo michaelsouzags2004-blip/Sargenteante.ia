@@ -1,4 +1,22 @@
-import { ScaleType } from '../types/roster';
+import { HolidayEntry, ScaleType } from '../types/roster';
+
+/**
+ * Finds a matching holiday entry (exact YYYY-MM-DD or recurring MM-DD) for an ISO date.
+ */
+export function findHolidayForDate(
+  iso: string,
+  holidays?: HolidayEntry[]
+): HolidayEntry | null {
+  if (!iso || !Array.isArray(holidays) || holidays.length === 0) return null;
+  const mmdd = iso.slice(5, 10);
+  for (const h of holidays) {
+    if (!h.recurring && h.date === iso) return h;
+  }
+  for (const h of holidays) {
+    if (h.recurring && h.date === mmdd) return h;
+  }
+  return null;
+}
 
 /**
  * Returns today's date in local timezone as YYYY-MM-DD (never UTC-shifted).

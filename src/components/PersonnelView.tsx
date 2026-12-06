@@ -48,7 +48,8 @@ interface PersonnelViewProps {
     status: ReadinessStatus,
     tagIds: string[],
     note?: string,
-    returnDate?: string
+    returnDate?: string,
+    impedimentStartDate?: string
   ) => void;
   onBulkImportPersonnel: (
     incoming: Personnel[],
@@ -138,6 +139,7 @@ export function PersonnelView({
   const [rStatus, setRStatus] = useState<ReadinessStatus>('inapto');
   const [rTagIds, setRTagIds] = useState<string[]>([]);
   const [rNote, setRNote] = useState('');
+  const [rStartDate, setRStartDate] = useState('');
   const [rReturnDate, setRReturnDate] = useState('');
   const [editingTagId, setEditingTagId] = useState<string | null>(null);
   const [newTagLabel, setNewTagLabel] = useState('');
@@ -444,6 +446,7 @@ export function PersonnelView({
     setRStatus(person.status);
     setRTagIds([...person.impedimentTagIds]);
     setRNote(person.impedimentNote || '');
+    setRStartDate(person.impedimentStartDate || '');
     setRReturnDate(person.returnDate || '');
     setEditingTagId(null);
     setNewTagLabel('');
@@ -509,7 +512,14 @@ export function PersonnelView({
       return t && t.scope !== 'custom_posts';
     });
     const finalStatus: ReadinessStatus = hasTotalBlock ? 'inapto' : rStatus;
-    onUpdateReadiness(readinessTarget.id, finalStatus, rTagIds, rNote, rReturnDate);
+    onUpdateReadiness(
+      readinessTarget.id,
+      finalStatus,
+      rTagIds,
+      rNote,
+      rReturnDate,
+      rStartDate
+    );
     onNotify(
       finalStatus === 'apto'
         ? `Situação e etiquetas de ${readinessTarget.rank} ${readinessTarget.warName} atualizadas (APTO).`
@@ -1713,21 +1723,39 @@ export function PersonnelView({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-3">
                   {rStatus === 'inapto' && (
-                    <div>
-                      <label className="block text-xs font-medium text-ink-secondary mb-1">
-                        Previsão de Retorno (opcional)
-                      </label>
-                      <input
-                        type="date"
-                        value={rReturnDate}
-                        onChange={(e) => setRReturnDate(e.target.value)}
-                        className="w-full px-3 py-2 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
-                      />
+                    <div className="space-y-2">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-ink-secondary mb-1">
+                            Início do Impedimento (opcional)
+                          </label>
+                          <input
+                            type="date"
+                            value={rStartDate}
+                            onChange={(e) => setRStartDate(e.target.value)}
+                            className="w-full px-3 py-2 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-medium text-ink-secondary mb-1">
+                            Data de Retorno / Liberação (opcional)
+                          </label>
+                          <input
+                            type="date"
+                            value={rReturnDate}
+                            onChange={(e) => setRReturnDate(e.target.value)}
+                            className="w-full px-3 py-2 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          />
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-ink-muted">
+                        Ao definir datas, o motor de escala bloqueia o militar automaticamente apenas nesse período e o libera na data de retorno.
+                      </p>
                     </div>
                   )}
-                  <div className={rStatus === 'inapto' ? '' : 'sm:col-span-2'}>
+                  <div>
                     <label className="block text-xs font-medium text-ink-secondary mb-1">
                       Observação / Documento
                     </label>

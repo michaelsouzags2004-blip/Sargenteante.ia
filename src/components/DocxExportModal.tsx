@@ -1,4 +1,4 @@
-import { Download, FileText, Loader2, X } from 'lucide-react';
+import { Download, FileText, Loader2, Printer, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { AppData, DailyRoster } from '../types/roster';
 import { formatDateBR } from '../utils/date';
@@ -8,6 +8,7 @@ import {
   exportRosterToDocx,
   formatMilitaryDateUpper,
   formatMilitaryServiceHeading,
+  printAditamentoAsPdf,
   resolveAditamentoConfig,
   splitCommanderNameRuns,
   suggestAditamentoNumber,
@@ -118,6 +119,33 @@ export function DocxExportModal({
       onNotify(msg, 'warning');
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handlePrintPdf = () => {
+    const cleanNr =
+      aditamentoNumber.trim() || suggestAditamentoNumber(roster.date, adit);
+    const opened = printAditamentoAsPdf({
+      roster,
+      personnel: data.personnel,
+      config: data.config,
+      aditamentoNumber: cleanNr,
+      issueDate: issueDate || roster.date,
+      courseLine,
+      companyLine,
+      commanderFullName,
+      commanderWarName,
+      commanderRank,
+      commanderRole,
+      parte2,
+      parte3,
+      parte4,
+      includeEmptySlots,
+    });
+    if (!opened) {
+      onNotify('Permita pop-ups no navegador para abrir a visualização de impressão/PDF.', 'warning');
+    } else {
+      onExported?.(cleanNr, `Aditamento_${cleanNr}.pdf`);
     }
   };
 
@@ -490,6 +518,15 @@ export function DocxExportModal({
             className="px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
           >
             Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handlePrintPdf}
+            disabled={exporting}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-60 transition-colors"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Imprimir / PDF</span>
           </button>
           <button
             type="button"

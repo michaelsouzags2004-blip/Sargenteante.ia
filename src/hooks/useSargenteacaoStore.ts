@@ -104,6 +104,9 @@ function loadInitialData(): AppData {
           ...seed.config.aditamento!,
           ...(parsed.config?.aditamento || {}),
         },
+        holidays: Array.isArray(parsed.config?.holidays)
+          ? parsed.config.holidays
+          : seed.config.holidays,
       },
       tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : seed.tags,
       postTemplates:
@@ -154,7 +157,8 @@ export function useSargenteacaoStore() {
       status: 'apto' | 'inapto',
       impedimentTagIds: string[],
       impedimentNote?: string,
-      returnDate?: string
+      returnDate?: string,
+      impedimentStartDate?: string
     ) => {
       setData((prev) => {
         const tagMap = new Map(prev.tags.map((t) => [t.id, t]));
@@ -173,6 +177,8 @@ export function useSargenteacaoStore() {
                   status: resolvedStatus,
                   impedimentTagIds,
                   impedimentNote: impedimentNote?.trim() || undefined,
+                  impedimentStartDate:
+                    resolvedStatus === 'inapto' ? impedimentStartDate || undefined : undefined,
                   returnDate: resolvedStatus === 'inapto' ? returnDate || undefined : undefined,
                 }
               : p
@@ -386,6 +392,23 @@ export function useSargenteacaoStore() {
     });
   }, []);
 
+  const saveRostersBatch = useCallback((incoming: DailyRoster[]) => {
+    if (incoming.length === 0) return;
+    setData((prev) => {
+      const byDate = new Map(prev.rosters.map((r) => [r.date, r]));
+      for (const r of incoming) {
+        byDate.set(r.date, r);
+      }
+      const nextRosters = Array.from(byDate.values()).sort((a, b) =>
+        b.date.localeCompare(a.date)
+      );
+      return {
+        ...prev,
+        rosters: nextRosters,
+      };
+    });
+  }, []);
+
   const deleteRoster = useCallback((date: string) => {
     setData((prev) => ({
       ...prev,
@@ -397,6 +420,13 @@ export function useSargenteacaoStore() {
     setData((prev) => ({
       ...prev,
       config: { ...prev.config, ...partial },
+    }));
+  }, []);
+
+  const markBackupExported = useCallback(() => {
+    setData((prev) => ({
+      ...prev,
+      config: { ...prev.config, lastBackupAt: new Date().toISOString() },
     }));
   }, []);
 
@@ -488,6 +518,9 @@ export function useSargenteacaoStore() {
             ...base.config.aditamento!,
             ...(appParsed.config?.aditamento || {}),
           },
+          holidays: Array.isArray(appParsed.config?.holidays)
+            ? appParsed.config.holidays
+            : base.config.holidays,
         },
         tags: Array.isArray(appParsed.tags) && appParsed.tags.length > 0 ? appParsed.tags : base.tags,
         postTemplates:
@@ -524,8 +557,10 @@ export function useSargenteacaoStore() {
     upsertPostTemplate,
     deletePostTemplate,
     saveRoster,
+    saveRostersBatch,
     deleteRoster,
     updateConfig,
+    markBackupExported,
     importJsonData,
     resetToEmpty,
     resetToDemo,

@@ -1,6 +1,7 @@
 import {
   AppData,
   DEFAULT_ADITAMENTO_CONFIG,
+  DEFAULT_HOLIDAYS,
   DEFAULT_RANKS,
   ImpedimentTag,
   Personnel,
@@ -320,6 +321,7 @@ export function createEmptyAppData(): AppData {
       defaultIntersticioHours: 48,
       ranks: DEFAULT_RANKS.map((r) => ({ ...r })),
       aditamento: { ...DEFAULT_ADITAMENTO_CONFIG },
+      holidays: DEFAULT_HOLIDAYS.map((h) => ({ ...h })),
     },
     tags: DEFAULT_IMPEDIMENT_TAGS.map((t) => ({
       ...t,
@@ -345,6 +347,7 @@ export function createSeedAppData(): AppData {
       defaultIntersticioHours: 48,
       ranks: [{ code: 'Cad 1º', label: 'Cadete 1º Ano', order: 1 }],
       aditamento: { ...DEFAULT_ADITAMENTO_CONFIG },
+      holidays: DEFAULT_HOLIDAYS.map((h) => ({ ...h })),
     },
     tags: DEFAULT_IMPEDIMENT_TAGS.map((t) => ({
       ...t,

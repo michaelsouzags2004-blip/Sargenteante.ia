@@ -1,4 +1,5 @@
 import {
+  Calendar,
   Download,
   FileText,
   Pencil,
@@ -14,13 +15,15 @@ import {
   AppData,
   CompanyConfig,
   DEFAULT_ADITAMENTO_CONFIG,
+  DEFAULT_HOLIDAYS,
   DEFAULT_RANKS,
+  HolidayEntry,
   ImpedimentTag,
   PostTemplate,
   TagScope,
   TagTone,
 } from '../types/roster';
-import { todayISO } from '../utils/date';
+import { formatDateBR, todayISO } from '../utils/date';
 import {
   deriveCommanderRoleFromCompany,
   resolveAditamentoConfig,
@@ -37,6 +40,7 @@ interface SettingsViewProps {
   onUpsertTag: (tag: ImpedimentTag) => void;
   onDeleteTag: (id: string) => void;
   onImportJson: (raw: string) => { ok: boolean; error?: string };
+  onMarkBackupExported?: () => void;
   onResetToEmpty: () => void;
   onResetToDemo: () => void;
   onNotify: (message: string, tone?: 'success' | 'warning') => void;
@@ -50,6 +54,7 @@ export function SettingsView({
   onUpsertTag,
   onDeleteTag,
   onImportJson,
+  onMarkBackupExported,
   onResetToEmpty,
   onResetToDemo,
   onNotify,
@@ -286,6 +291,43 @@ export function SettingsView({
     resetTagForm();
   };
 
+  // Holiday Calendar Form
+  const [holDate, setHolDate] = useState('');
+  const [holName, setHolName] = useState('');
+  const [holRecurring, setHolRecurring] = useState(true);
+
+  const holidays = useMemo<HolidayEntry[]>(
+    () => (Array.isArray(data.config.holidays) ? data.config.holidays : DEFAULT_HOLIDAYS),
+    [data.config.holidays]
+  );
+
+  const handleAddHoliday = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = holName.trim();
+    if (!holDate || !cleanName) return;
+    const storedDate = holRecurring ? holDate.slice(5, 10) : holDate;
+    const entry: HolidayEntry = {
+      id: `hol-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      date: storedDate,
+      name: cleanName,
+      recurring: holRecurring,
+    };
+    onUpdateConfig({ holidays: [...holidays, entry] });
+    setHolDate('');
+    setHolName('');
+    onNotify(`Feriado "${cleanName}" adicionado ao calendário.`);
+  };
+
+  const handleRemoveHoliday = (id: string) => {
+    onUpdateConfig({ holidays: holidays.filter((h) => h.id !== id) });
+    onNotify('Feriado removido do calendário.');
+  };
+
+  const handleRestoreDefaultHolidays = () => {
+    onUpdateConfig({ holidays: DEFAULT_HOLIDAYS.map((h) => ({ ...h })) });
+    onNotify('Feriados nacionais padrão restaurados.');
+  };
+
   const handleExportJson = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -294,6 +336,7 @@ export function SettingsView({
     a.download = `sargenteacao-backup-${todayISO()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    onMarkBackupExported?.();
     onNotify('Backup JSON baixado com sucesso.');
   };
 
@@ -1234,6 +1277,99 @@ export function SettingsView({
           </button>
         </div>
       </form>
+
+      {/* Section 5: Calendário de Feriados (Escala Vermelha Automática) */}
+      <section className="bg-surface border border-line rounded-md overflow-hidden">
+        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Calendar className="h-5 w-5 text-vermelha mt-0.5 shrink-0" />
+            <div>
+              <h2 className="text-base font-display font-semibold text-ink">
+                Calendário de Feriados (Escala Vermelha Automática)
+              </h2>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Datas cadastradas aqui são reconhecidas automaticamente como Escala Vermelha no Montador e na Previsão Semanal.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleRestoreDefaultHolidays}
+            className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center"
+          >
+            Restaurar feriados nacionais
+          </button>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7">
+            <div className="flex flex-wrap gap-2">
+              {holidays.map((h) => {
+                const dateLabel = h.recurring
+                  ? `${h.date.slice(3, 5)}/${h.date.slice(0, 2)} (todo ano)`
+                  : formatDateBR(h.date);
+                return (
+                  <span
+                    key={h.id}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/60 text-ink"
+                  >
+                    <span className="font-mono text-vermelha font-semibold">{dateLabel}</span>
+                    <span>· {h.name}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveHoliday(h.id)}
+                      className="text-ink-muted hover:text-vermelha ml-0.5 transition-colors"
+                      aria-label={`Remover feriado ${h.name}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <form onSubmit={handleAddHoliday} className="lg:col-span-5 space-y-3">
+            <p className="text-xs font-semibold text-ink">Adicionar feriado ou ponto facultativo</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input
+                type="date"
+                required
+                value={holDate}
+                onChange={(e) => setHolDate(e.target.value)}
+                className="px-3 py-2 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+              <input
+                type="text"
+                required
+                value={holName}
+                onChange={(e) => setHolName(e.target.value)}
+                placeholder="Ex.: Aniversário da OM"
+                className="px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={holRecurring}
+                  onChange={(e) => setHolRecurring(e.target.checked)}
+                  className="rounded border-line-strong text-olive focus:ring-olive"
+                />
+                <span>Repete todo ano</span>
+              </label>
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Adicionar Feriado</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
     </div>
   );
 }

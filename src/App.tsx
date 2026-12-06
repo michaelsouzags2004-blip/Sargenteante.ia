@@ -63,6 +63,20 @@ export default function App() {
     [store, notify]
   );
 
+  const handleQuickBackup = useCallback(() => {
+    const blob = new Blob([JSON.stringify(store.data, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sargenteacao-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    store.markBackupExported();
+    notify('Backup JSON baixado com sucesso.');
+  }, [store, notify]);
+
   const activePersonnel = store.data.personnel.filter((p) => p.active);
   const aptoCount = activePersonnel.filter((p) => p.status === 'apto').length;
   const inaptoCount = activePersonnel.filter((p) => p.status === 'inapto').length;
@@ -142,6 +156,7 @@ export default function App() {
                 onNavigate={setActiveSection}
                 onOpenBuilderForDate={handleOpenBuilderForDate}
                 onMarkApto={handleQuickMarkApto}
+                onQuickBackup={handleQuickBackup}
               />
             )}
 
@@ -151,6 +166,7 @@ export default function App() {
                 initialDate={builderDate}
                 onDateChange={setBuilderDate}
                 onSaveRoster={store.saveRoster}
+                onSaveRostersBatch={store.saveRostersBatch}
                 onNotify={notify}
               />
             )}
@@ -188,6 +204,7 @@ export default function App() {
                 onUpsertTag={store.upsertTag}
                 onDeleteTag={store.deleteTag}
                 onImportJson={store.importJsonData}
+                onMarkBackupExported={store.markBackupExported}
                 onResetToEmpty={store.resetToEmpty}
                 onResetToDemo={store.resetToDemo}
                 onNotify={notify}
