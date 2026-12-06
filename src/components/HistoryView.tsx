@@ -1,12 +1,14 @@
-import { Calendar, Pencil, Search, Trash2 } from 'lucide-react';
+import { Calendar, FileText, Pencil, Search, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { AppData } from '../types/roster';
+import { AppData, DailyRoster } from '../types/roster';
 import { formatDateBR, formatWeekdayBR, todayISO } from '../utils/date';
 import { computeAllMetrics, getRankOrder } from '../utils/risgEngine';
+import { DocxExportModal } from './DocxExportModal';
 
 interface HistoryViewProps {
   data: AppData;
   onEditRoster: (date: string) => void;
+  onSaveRoster?: (roster: DailyRoster) => void;
   onDeleteRoster: (date: string) => void;
   onNotify: (message: string, tone?: 'success' | 'warning') => void;
 }
@@ -14,6 +16,7 @@ interface HistoryViewProps {
 export function HistoryView({
   data,
   onEditRoster,
+  onSaveRoster,
   onDeleteRoster,
   onNotify,
 }: HistoryViewProps) {
@@ -22,6 +25,7 @@ export function HistoryView({
   const [scaleFilter, setScaleFilter] = useState<'all' | 'branca' | 'vermelha'>('all');
   const [postFilter, setPostFilter] = useState<string>('ALL');
   const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
+  const [exportingRoster, setExportingRoster] = useState<DailyRoster | null>(null);
 
   const personMap = useMemo(
     () => new Map(data.personnel.map((p) => [p.id, p])),
@@ -260,6 +264,16 @@ export function HistoryView({
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
+                        onClick={() => setExportingRoster(roster)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                        title="Exportar Aditamento em .docx"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        <span>.docx</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => onEditRoster(roster.date)}
                         className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
                       >
@@ -443,6 +457,23 @@ export function HistoryView({
             </table>
           </div>
         </div>
+      )}
+
+      {exportingRoster && (
+        <DocxExportModal
+          roster={exportingRoster}
+          data={data}
+          onClose={() => setExportingRoster(null)}
+          onExported={(exportedNr) => {
+            if (onSaveRoster && exportingRoster.aditamentoNumber !== exportedNr) {
+              onSaveRoster({
+                ...exportingRoster,
+                aditamentoNumber: exportedNr,
+              });
+            }
+          }}
+          onNotify={onNotify}
+        />
       )}
     </div>
   );

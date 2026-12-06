@@ -82,8 +82,48 @@ export interface DailyRoster {
   intersticioHours: number; // 0, 24, 48, 72, or custom hours
   posts: DailyRosterPost[];
   notes?: string;
+  aditamentoNumber?: string; // Ex.: "241/26"
   savedAt: string; // ISO timestamp
 }
+
+export interface AditamentoConfig {
+  ministryLine: string;
+  forceLine: string;
+  omLine: string;
+  omSubtitle: string;
+  courseLine: string;
+  companyLine?: string;
+  locationLine: string;
+  commanderFullName: string;
+  commanderWarName: string;
+  commanderRank: string;
+  commanderRole: string;
+  baseNumber: number;
+  baseDate: string; // YYYY-MM-DD reference for automatic sequential numbering
+  defaultParte2: string;
+  defaultParte3: string;
+  defaultParte4: string;
+  customBrasaoDataUrl?: string;
+}
+
+export const DEFAULT_ADITAMENTO_CONFIG: AditamentoConfig = {
+  ministryLine: 'MINISTÉRIO DA DEFESA',
+  forceLine: 'EXÉRCITO BRASILEIRO',
+  omLine: 'ACADEMIA MILITAR DAS AGULHAS NEGRAS',
+  omSubtitle: '(Academia Real Militar/1811)',
+  courseLine: 'Curso Básico',
+  companyLine: '3ª Companhia – Águia Guerreira',
+  locationLine: 'Quartel em Agulhas Negras, RJ,',
+  commanderFullName: 'Rodrigo Ayres Chaves',
+  commanderWarName: 'Ayres',
+  commanderRank: 'Cap',
+  commanderRole: 'Cmt 3ª Cia C Bas',
+  baseNumber: 241,
+  baseDate: '2026-11-08',
+  defaultParte2: '- Sem alteração',
+  defaultParte3: '- Sem alteração',
+  defaultParte4: '- Sem alteração',
+};
 
 export interface CompanyConfig {
   companyName: string;
@@ -93,6 +133,7 @@ export interface CompanyConfig {
   defaultIntersticioHours: number;
   ranks: RankOption[];
   customRanks?: RankOption[];
+  aditamento?: AditamentoConfig;
 }
 
 export interface AppData {

@@ -1,5 +1,6 @@
 import {
   AppData,
+  DEFAULT_ADITAMENTO_CONFIG,
   DEFAULT_RANKS,
   ImpedimentTag,
   Personnel,
@@ -318,6 +319,7 @@ export function createEmptyAppData(): AppData {
       commanderName: 'Cap Rodrigo Ayres Chaves',
       defaultIntersticioHours: 48,
       ranks: DEFAULT_RANKS.map((r) => ({ ...r })),
+      aditamento: { ...DEFAULT_ADITAMENTO_CONFIG },
     },
     tags: DEFAULT_IMPEDIMENT_TAGS.map((t) => ({
       ...t,
@@ -342,6 +344,7 @@ export function createSeedAppData(): AppData {
       commanderName: 'Cap Rodrigo Ayres Chaves',
       defaultIntersticioHours: 48,
       ranks: [{ code: 'Cad 1º', label: 'Cadete 1º Ano', order: 1 }],
+      aditamento: { ...DEFAULT_ADITAMENTO_CONFIG },
     },
     tags: DEFAULT_IMPEDIMENT_TAGS.map((t) => ({
       ...t,
