@@ -1,9 +1,12 @@
 import {
   AlertTriangle,
+  ArrowLeftRight,
   Calendar,
+  CalendarRange,
   Check,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Eraser,
   FileText,
   Minus,
@@ -22,11 +25,13 @@ import {
   AppData,
   DailyRoster,
   DailyRosterPost,
+  DutySwapRecord,
   PostTemplate,
   ScaleType,
 } from '../types/roster';
 import {
   addDaysISO,
+  findHolidayForDate,
   formatDateBR,
   formatLongDateBR,
   formatRestDuration,
@@ -41,14 +46,17 @@ import {
   getAllRanks,
   getPersonPostEligibility,
 } from '../utils/risgEngine';
+import { copyTextToClipboard, formatRosterForWhatsApp } from '../utils/whatsappFormatter';
 import { DocxExportModal } from './DocxExportModal';
 import { ImpedimentTagBadge } from './ImpedimentTagBadge';
+import { WeeklyPlannerModal } from './WeeklyPlannerModal';
 
 interface RosterBuilderViewProps {
   data: AppData;
   initialDate: string;
   onDateChange: (date: string) => void;
   onSaveRoster: (roster: DailyRoster) => void;
+  onSaveRostersBatch?: (rosters: DailyRoster[]) => void;
   onNotify: (message: string, tone?: 'success' | 'warning') => void;
 }
 
@@ -83,6 +91,7 @@ export function RosterBuilderView({
   initialDate,
   onDateChange,
   onSaveRoster,
+  onSaveRostersBatch,
   onNotify,
 }: RosterBuilderViewProps) {
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
@@ -93,6 +102,7 @@ export function RosterBuilderView({
     data.config.defaultIntersticioHours
   );
   const [posts, setPosts] = useState<DailyRosterPost[]>([]);
+  const [swaps, setSwaps] = useState<DutySwapRecord[]>([]);
   const [notes, setNotes] = useState<string>('');
   const [aditamentoNumber, setAditamentoNumber] = useState<string | undefined>(undefined);
   const [autoWarnings, setAutoWarnings] = useState<string[]>([]);
@@ -100,6 +110,17 @@ export function RosterBuilderView({
 
   // Modals & inline editors state
   const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
+  const [weeklyModalOpen, setWeeklyModalOpen] = useState<boolean>(false);
+  const [swapTarget, setSwapTarget] = useState<{
+    postId: string;
+    slotId: string;
+    postName: string;
+    originalMilitaryId: string;
+  } | null>(null);
+  const [swapType, setSwapType] = useState<'permuta' | 'substituicao'>('permuta');
+  const [swapReplacementId, setSwapReplacementId] = useState<string>('');
+  const [swapReason, setSwapReason] = useState<string>('');
+  const [whatsappCopied, setWhatsappCopied] = useState<boolean>(false);
   const [pickerTarget, setPickerTarget] = useState<{ postId: string; slotId: string } | null>(null);
   const [pickerSearch, setPickerSearch] = useState<string>('');
   const [addPostOpen, setAddPostOpen] = useState<boolean>(false);
@@ -147,23 +168,27 @@ export function RosterBuilderView({
           slots: p.slots.map((s) => ({ ...s })),
         }))
       );
+      setSwaps(existing.swaps ? existing.swaps.map((sw) => ({ ...sw })) : []);
       setNotes(existing.notes || '');
       setAditamentoNumber(existing.aditamentoNumber);
       setAutoWarnings([]);
       setIsDirty(false);
     } else {
-      const inferred = inferScaleType(selectedDate, false);
-      setIsHoliday(false);
-      setHolidayName('');
+      const matchedHoliday = findHolidayForDate(selectedDate, data.config.holidays);
+      const nextIsHoliday = Boolean(matchedHoliday);
+      const inferred = inferScaleType(selectedDate, nextIsHoliday);
+      setIsHoliday(nextIsHoliday);
+      setHolidayName(matchedHoliday?.name || '');
       setScaleType(inferred);
       setIntersticioHours(data.config.defaultIntersticioHours);
       setPosts(buildPostsFromTemplates(data.postTemplates, inferred));
+      setSwaps([]);
       setNotes('');
       setAditamentoNumber(undefined);
       setAutoWarnings([]);
       setIsDirty(false);
     }
-  }, [selectedDate, data.rosters, data.config.defaultIntersticioHours]);
+  }, [selectedDate, data.rosters, data.config.defaultIntersticioHours, data.config.holidays]);
 
   const metricsMap = useMemo(
     () => computeAllMetrics(data.personnel, data.rosters, selectedDate, selectedDate),
@@ -219,7 +244,8 @@ export function RosterBuilderView({
       intersticioHours,
       data.config.ranks,
       false,
-      data.tags
+      data.tags,
+      selectedDate
     );
     setPosts(result.posts);
     setAutoWarnings(result.warnings);
@@ -386,6 +412,7 @@ export function RosterBuilderView({
     holidayName: isHoliday ? holidayName.trim() || undefined : undefined,
     intersticioHours,
     posts,
+    swaps: swaps.length > 0 ? swaps : undefined,
     notes: notes.trim() || undefined,
     aditamentoNumber: overrideAditamentoNr ?? aditamentoNumber,
     savedAt: new Date().toISOString(),
@@ -398,13 +425,75 @@ export function RosterBuilderView({
     onNotify(`Escala de ${formatDateBR(selectedDate)} confirmada e salva no histórico.`);
   };
 
+  const handleCopyWhatsApp = async () => {
+    const roster = buildCurrentRosterObject();
+    const text = formatRosterForWhatsApp(roster, data.personnel, data.config);
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setWhatsappCopied(true);
+      onNotify('Escala copiada em formato WhatsApp.');
+      window.setTimeout(() => setWhatsappCopied(false), 2500);
+    } else {
+      onNotify('Não foi possível copiar para a área de transferência.', 'warning');
+    }
+  };
+
+  const handleConfirmSwap = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!swapTarget || !swapReplacementId) return;
+    if (swapReplacementId === swapTarget.originalMilitaryId) {
+      onNotify('Selecione um militar diferente para a permuta/substituição.', 'warning');
+      return;
+    }
+
+    const record: DutySwapRecord = {
+      id: uid('swap'),
+      postName: swapTarget.postName,
+      originalMilitaryId: swapTarget.originalMilitaryId,
+      replacementMilitaryId: swapReplacementId,
+      type: swapType,
+      reason: swapReason.trim() || undefined,
+      createdAt: new Date().toISOString(),
+    };
+
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== swapTarget.postId) return post;
+        return {
+          ...post,
+          slots: post.slots.map((slot) =>
+            slot.id === swapTarget.slotId
+              ? {
+                  ...slot,
+                  militaryId: swapReplacementId,
+                  manualOverride: true,
+                  overrideReason:
+                    swapType === 'permuta'
+                      ? `Permuta${swapReason.trim() ? `: ${swapReason.trim()}` : ''}`
+                      : `Substituição${swapReason.trim() ? `: ${swapReason.trim()}` : ''}`,
+                }
+              : slot
+          ),
+        };
+      })
+    );
+    setSwaps((prev) => [...prev, record]);
+    setSwapTarget(null);
+    setSwapReplacementId('');
+    setSwapReason('');
+    setIsDirty(true);
+    onNotify(
+      `${swapType === 'permuta' ? 'Permuta' : 'Substituição'} registrada em ${swapTarget.postName}. Salve a escala para confirmar.`
+    );
+  };
+
   const totalSlots = posts.reduce((acc, p) => acc + p.slots.length, 0);
   const filledSlots = posts.reduce(
     (acc, p) => acc + p.slots.filter((s) => Boolean(s.militaryId)).length,
     0
   );
 
-  // Count active intersticio violations or inapto conflicts in current draft (per-post aware)
+  // Count active intersticio violations or inapto conflicts in current draft (per-post + date aware)
   const slotIssues = useMemo(() => {
     let intersticioViolations = 0;
     let inaptoConflicts = 0;
@@ -414,7 +503,7 @@ export function RosterBuilderView({
         if (!slot.militaryId) continue;
         const person = personMap.get(slot.militaryId);
         const m = metricsMap[slot.militaryId];
-        if (person && getPersonPostEligibility(person, post.name, data.tags).blocked) {
+        if (person && getPersonPostEligibility(person, post.name, data.tags, selectedDate).blocked) {
           inaptoConflicts += 1;
         }
         if (m && m.minRestHours !== null && m.minRestHours < intersticioHours) {
@@ -423,7 +512,7 @@ export function RosterBuilderView({
       }
     }
     return { intersticioViolations, inaptoConflicts };
-  }, [posts, personMap, metricsMap, intersticioHours, data.tags]);
+  }, [posts, personMap, metricsMap, intersticioHours, data.tags, selectedDate]);
 
   // Picker modal candidates
   const pickerPost = pickerTarget ? posts.find((p) => p.id === pickerTarget.postId) || null : null;
@@ -445,7 +534,8 @@ export function RosterBuilderView({
       mapWithoutCurrent,
       data.config.ranks,
       pickerPost.name,
-      data.tags
+      data.tags,
+      selectedDate
     );
 
     const q = pickerSearch.trim().toLowerCase();
@@ -467,6 +557,7 @@ export function RosterBuilderView({
     intersticioHours,
     data.config.ranks,
     data.tags,
+    selectedDate,
     pickerSearch,
   ]);
 
@@ -490,15 +581,41 @@ export function RosterBuilderView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {onSaveRostersBatch && (
+            <button
+              type="button"
+              onClick={() => setWeeklyModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
+            >
+              <CalendarRange className="h-4 w-4" />
+              <span>Previsão Semanal</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleCopyWhatsApp}
+            disabled={posts.length === 0}
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            title="Copiar escala formatada para WhatsApp"
+          >
+            {whatsappCopied ? (
+              <Check className="h-4 w-4 text-olive" />
+            ) : (
+              <Copy className="h-4 w-4" />
+            )}
+            <span>{whatsappCopied ? 'Copiado!' : 'WhatsApp'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setExportModalOpen(true)}
             disabled={posts.length === 0}
-            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
             <FileText className="h-4 w-4" />
-            <span>Exportar .docx</span>
+            <span>.docx / PDF</span>
           </button>
 
           <button
@@ -782,7 +899,8 @@ export function RosterBuilderView({
               assignedMap,
               data.config.ranks,
               post.name,
-              data.tags
+              data.tags,
+              selectedDate
             ).filter((c) => c.category === 'eligible').length;
 
             return (
@@ -937,7 +1055,7 @@ export function RosterBuilderView({
                       m!.minRestHours !== null &&
                       m!.minRestHours < intersticioHours;
                     const isNowInapto = person
-                      ? getPersonPostEligibility(person, post.name, data.tags).blocked
+                      ? getPersonPostEligibility(person, post.name, data.tags, selectedDate).blocked
                       : false;
 
                     return (
@@ -966,7 +1084,9 @@ export function RosterBuilderView({
                                   Nº {person.number} · {person.platoon}
                                 </span>
                                 {slot.manualOverride && (
-                                  <span className="text-xs text-ink-muted">· Manual</span>
+                                  <span className="text-xs text-ink-muted">
+                                    · {slot.overrideReason || 'Manual'}
+                                  </span>
                                 )}
                               </div>
 
@@ -1009,7 +1129,29 @@ export function RosterBuilderView({
                           )}
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0 pl-14 sm:pl-0">
+                        <div className="flex items-center gap-1.5 shrink-0 pl-14 sm:pl-0">
+                          {person && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSwapTarget({
+                                  postId: post.id,
+                                  slotId: slot.id,
+                                  postName: post.name,
+                                  originalMilitaryId: person.id,
+                                });
+                                setSwapType('permuta');
+                                setSwapReplacementId('');
+                                setSwapReason('');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink-secondary hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                              title="Registrar Permuta ou Substituição"
+                            >
+                              <ArrowLeftRight className="h-3.5 w-3.5" />
+                              <span>Permuta</span>
+                            </button>
+                          )}
+
                           <button
                             type="button"
                             onClick={() => {
@@ -1041,6 +1183,60 @@ export function RosterBuilderView({
               </section>
             );
           })}
+        </div>
+      )}
+
+      {/* Recorded Swaps / Substitutions Log */}
+      {swaps.length > 0 && (
+        <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+              <ArrowLeftRight className="h-3.5 w-3.5 text-olive" />
+              <span>Registro de Permutas e Substituições ({swaps.length})</span>
+            </div>
+          </div>
+          <div className="divide-y divide-line text-xs">
+            {swaps.map((sw) => {
+              const orig = personMap.get(sw.originalMilitaryId);
+              const repl = personMap.get(sw.replacementMilitaryId);
+              return (
+                <div
+                  key={sw.id}
+                  className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <span
+                      className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                        sw.type === 'permuta'
+                          ? 'bg-olive-soft text-olive'
+                          : 'bg-alerta-soft text-alerta'
+                      }`}
+                    >
+                      {sw.type === 'permuta' ? 'Permuta' : 'Substituição'}
+                    </span>
+                    <span className="font-semibold text-ink">{sw.postName}:</span>
+                    <span className="text-ink-secondary">
+                      {orig ? `${orig.number} ${orig.warName}` : sw.originalMilitaryId} →{' '}
+                      <strong className="text-ink">
+                        {repl ? `${repl.number} ${repl.warName}` : sw.replacementMilitaryId}
+                      </strong>
+                    </span>
+                    {sw.reason && <span className="text-ink-muted">({sw.reason})</span>}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSwaps((prev) => prev.filter((item) => item.id !== sw.id));
+                      setIsDirty(true);
+                    }}
+                    className="text-[11px] text-ink-muted hover:text-vermelha self-start sm:self-auto"
+                  >
+                    Remover registro
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
@@ -1379,6 +1575,138 @@ export function RosterBuilderView({
           }}
           onNotify={onNotify}
         />
+      )}
+
+      {weeklyModalOpen && onSaveRostersBatch && (
+        <WeeklyPlannerModal
+          data={data}
+          initialStartDate={selectedDate}
+          onSaveBatch={(rosters) => {
+            onSaveRostersBatch(rosters);
+            setIsDirty(false);
+          }}
+          onClose={() => setWeeklyModalOpen(false)}
+          onNotify={onNotify}
+        />
+      )}
+
+      {swapTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSwapTarget(null);
+          }}
+        >
+          <form
+            onSubmit={handleConfirmSwap}
+            className="bg-surface border border-line rounded-md w-full max-w-md shadow-xl overflow-hidden"
+          >
+            <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-display font-bold text-ink">
+                  Permuta / Substituição
+                </h3>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Posto: <strong className="text-ink">{swapTarget.postName}</strong> · Atual:{' '}
+                  <strong className="text-ink">
+                    {personMap.get(swapTarget.originalMilitaryId)?.warName || 'Militar'}
+                  </strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSwapTarget(null)}
+                className="p-1.5 text-ink-muted hover:text-ink rounded"
+                aria-label="Fechar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                  Tipo de Alteração
+                </label>
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-surface-muted rounded-md border border-line">
+                  <button
+                    type="button"
+                    onClick={() => setSwapType('permuta')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
+                      swapType === 'permuta'
+                        ? 'bg-surface text-ink border border-line shadow-xs'
+                        : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    Permuta
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSwapType('substituicao')}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
+                      swapType === 'substituicao'
+                        ? 'bg-surface text-ink border border-line shadow-xs'
+                        : 'text-ink-secondary hover:text-ink'
+                    }`}
+                  >
+                    Substituição (Baixa)
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Militar Substituto *
+                </label>
+                <select
+                  required
+                  value={swapReplacementId}
+                  onChange={(e) => setSwapReplacementId(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                >
+                  <option value="">Selecione o militar que assumirá o serviço...</option>
+                  {data.personnel
+                    .filter((p) => p.active && p.id !== swapTarget.originalMilitaryId)
+                    .sort((a, b) => a.warName.localeCompare(b.warName, 'pt-BR'))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.number} · {p.rank} {p.warName}
+                      </option>
+                    ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Motivo / Observação (opcional)
+                </label>
+                <input
+                  type="text"
+                  value={swapReason}
+                  onChange={(e) => setSwapReason(e.target.value)}
+                  placeholder="Ex.: Permuta autorizada pelo Cmt Cia / Baixa médica"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 bg-canvas/40 border-t border-line flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setSwapTarget(null)}
+                className="px-3.5 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover"
+              >
+                Confirmar Alteração
+              </button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

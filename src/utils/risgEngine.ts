@@ -4,13 +4,15 @@ import {
   DailyRosterPost,
   DEFAULT_RANKS,
   DutyRecord,
+  HolidayEntry,
   ImpedimentTag,
   Personnel,
   PersonnelMetrics,
+  PostTemplate,
   RankOption,
   ScaleType,
 } from '../types/roster';
-import { diffDays } from './date';
+import { addDaysISO, diffDays, findHolidayForDate, inferScaleType } from './date';
 
 function normalizePostKey(name: string): string {
   return name.trim().toLowerCase();
@@ -29,27 +31,56 @@ export function isTagBlockingPost(tag: ImpedimentTag, postName: string): boolean
 }
 
 /**
+ * Checks whether a soldier's temporary impediment period (impedimentStartDate..returnDate)
+ * is active on targetDate. Permanent per-post tags (scope === 'custom_posts') always apply.
+ */
+export function isTemporaryImpedimentActiveOnDate(
+  person: Personnel,
+  targetDate?: string
+): boolean {
+  if (!targetDate) return true;
+  if (person.impedimentStartDate && targetDate < person.impedimentStartDate) {
+    return false;
+  }
+  if (person.returnDate && targetDate >= person.returnDate) {
+    return false;
+  }
+  return true;
+}
+
+/**
  * Checks whether a soldier is blocked from pulling a specific postName based on
- * all assigned tags (including per-service rules like SEG MASC, SEG FEM, CNA)
- * and their overall readiness status.
+ * all assigned tags (including per-service rules like SEG MASC, SEG FEM, CNA),
+ * their overall readiness status, and optional scheduled impediment date window.
  */
 export function getPersonPostEligibility(
   person: Personnel,
   postName: string,
-  tags: ImpedimentTag[]
+  tags: ImpedimentTag[],
+  targetDate?: string
 ): { blocked: boolean; blockingTags: ImpedimentTag[] } {
   const tagMap = new Map(tags.map((t) => [t.id, t]));
   const assignedTags = person.impedimentTagIds
     .map((id) => tagMap.get(id))
     .filter((t): t is ImpedimentTag => Boolean(t));
 
-  const blockingTags = assignedTags.filter((tag) => isTagBlockingPost(tag, postName));
+  const tempActive = isTemporaryImpedimentActiveOnDate(person, targetDate);
+
+  const blockingTags = assignedTags.filter((tag) => {
+    // Permanent per-post profile tags (SEG MASC, SEG FEM, CNA, etc.) always apply
+    if (tag.scope === 'custom_posts') {
+      return isTagBlockingPost(tag, postName);
+    }
+    // Total-block tags (BAIXADO, LE, CURSO, etc.) respect scheduled start/return dates
+    return tempActive && isTagBlockingPost(tag, postName);
+  });
+
   if (blockingTags.length > 0) {
     return { blocked: true, blockingTags };
   }
 
-  // If marked inapto with no tags attached, conservatively block all posts
-  if (person.status === 'inapto' && assignedTags.length === 0) {
+  // If marked inapto with no tags attached, block while temporary impediment is active
+  if (person.status === 'inapto' && assignedTags.length === 0 && tempActive) {
     return { blocked: true, blockingTags: [] };
   }
 
@@ -249,13 +280,15 @@ export function computeAllMetrics(
  * 1. Longest folga on the target scale (never served = highest priority, then oldest date / most days).
  * 2. Longest overall rest across any scale.
  * 3. Fewest total duties on target scale.
- * 4. RISG tie-breaker: mais moderno primeiro (higher rank order, then higher numeric number, then alphabetical).
+ * 4. Post rotation tie-breaker (when targetPostName is provided): fewest times in that post, then oldest date in that post.
+ * 5. RISG tie-breaker: mais moderno primeiro (higher rank order, then higher numeric number, then alphabetical).
  */
 export function compareByRisgPriority(
   a: { person: Personnel; metrics: PersonnelMetrics },
   b: { person: Personnel; metrics: PersonnelMetrics },
   scaleType: ScaleType,
-  customRanks: RankOption[] = []
+  customRanks: RankOption[] = [],
+  targetPostName?: string
 ): number {
   const folgaA = scaleType === 'branca' ? a.metrics.folgaBrancaDays : a.metrics.folgaVermelhaDays;
   const folgaB = scaleType === 'branca' ? b.metrics.folgaBrancaDays : b.metrics.folgaVermelhaDays;
@@ -285,14 +318,30 @@ export function compareByRisgPriority(
     return countA - countB;
   }
 
-  // Tie-breaker 3 (RISG): mais moderno primeiro (higher rank order number = more junior)
+  // Tie-breaker 3: Post rotation (avoid repeating the same soldier on the same post)
+  if (targetPostName) {
+    const postCntA = a.metrics.postCounts[targetPostName] || 0;
+    const postCntB = b.metrics.postCounts[targetPostName] || 0;
+    if (postCntA !== postCntB) {
+      return postCntA - postCntB;
+    }
+    const postDateA = a.metrics.lastPostDates[targetPostName] || null;
+    const postDateB = b.metrics.lastPostDates[targetPostName] || null;
+    if (postDateA === null && postDateB !== null) return -1;
+    if (postDateA !== null && postDateB === null) return 1;
+    if (postDateA && postDateB && postDateA !== postDateB) {
+      return postDateA.localeCompare(postDateB);
+    }
+  }
+
+  // Tie-breaker 4 (RISG): mais moderno primeiro (higher rank order number = more junior)
   const rankOrderA = getRankOrder(a.person.rank, customRanks);
   const rankOrderB = getRankOrder(b.person.rank, customRanks);
   if (rankOrderA !== rankOrderB) {
     return rankOrderB - rankOrderA;
   }
 
-  // Tie-breaker 4: higher numeric ID (mais moderno na turma) then warName
+  // Tie-breaker 5: higher numeric ID (mais moderno na turma) then warName
   const numA = parseInt(a.person.number.replace(/\D/g, ''), 10);
   const numB = parseInt(b.person.number.replace(/\D/g, ''), 10);
   if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
@@ -314,7 +363,8 @@ export function evaluateCandidatesForPost(
   assignedMap: Map<string, string>, // militaryId -> postName already assigned on this day
   ranks: RankOption[] = [],
   postName = '',
-  tags: ImpedimentTag[] = []
+  tags: ImpedimentTag[] = [],
+  targetDate?: string
 ): CandidateEvaluation[] {
   const rankSet = new Set(allowedRanks);
   const list: CandidateEvaluation[] = [];
@@ -330,8 +380,12 @@ export function evaluateCandidatesForPost(
     const lastScaleDate = scaleType === 'branca' ? metrics.lastBrancaDate : metrics.lastVermelhaDate;
     const assignedPostName = assignedMap.get(person.id);
     const postEligibility = postName
-      ? getPersonPostEligibility(person, postName, tags)
-      : { blocked: person.status === 'inapto', blockingTags: [] };
+      ? getPersonPostEligibility(person, postName, tags, targetDate)
+      : {
+          blocked:
+            person.status === 'inapto' && isTemporaryImpedimentActiveOnDate(person, targetDate),
+          blockingTags: [],
+        };
 
     let category: CandidateEvaluation['category'] = 'eligible';
 
@@ -366,7 +420,7 @@ export function evaluateCandidatesForPost(
   return list.sort((a, b) => {
     const catDiff = categoryPriority[a.category] - categoryPriority[b.category];
     if (catDiff !== 0) return catDiff;
-    return compareByRisgPriority(a, b, scaleType, ranks);
+    return compareByRisgPriority(a, b, scaleType, ranks, postName || undefined);
   });
 }
 
@@ -379,10 +433,10 @@ export interface AutoBuildResult {
 
 /**
  * Automatically fills all empty slots across the day's posts respecting:
- * - Only APTO personnel for each specific post (respecting per-post impediment tag rules)
+ * - Only APTO personnel for each specific post (respecting per-post impediment tag rules & scheduled dates)
  * - Allowed ranks per post
  * - Minimum interstício configured for the day
- * - Priority to longest folga on the day's scale (Branca or Vermelha)
+ * - Priority to longest folga on the day's scale (Branca or Vermelha) + post rotation tie-breaker
  * - No soldier duplicated across posts on the same day
  *
  * Processes posts with the fewest eligible candidates first so specialized posts
@@ -396,7 +450,8 @@ export function autoBuildDailyRoster(
   intersticioHours: number,
   ranks: RankOption[] = [],
   preserveManualSlots = true,
-  tags: ImpedimentTag[] = []
+  tags: ImpedimentTag[] = [],
+  targetDate?: string
 ): AutoBuildResult {
   // Clone posts cleanly
   const clonedPosts: DailyRosterPost[] = posts.map((post) => ({
@@ -413,7 +468,7 @@ export function autoBuildDailyRoster(
       if (preserveManualSlots && slot.manualOverride && slot.militaryId) {
         const person = personnel.find((p) => p.id === slot.militaryId && p.active);
         const eligibility = person
-          ? getPersonPostEligibility(person, post.name, tags)
+          ? getPersonPostEligibility(person, post.name, tags, targetDate)
           : { blocked: true, blockingTags: [] };
         if (person && !eligibility.blocked && !assignedMap.has(person.id)) {
           assignedMap.set(person.id, post.name);
@@ -444,7 +499,8 @@ export function autoBuildDailyRoster(
       assignedMap,
       ranks,
       postA.name,
-      tags
+      tags,
+      targetDate
     ).filter((c) => c.category === 'eligible').length;
 
     const eligB = evaluateCandidatesForPost(
@@ -456,7 +512,8 @@ export function autoBuildDailyRoster(
       assignedMap,
       ranks,
       postB.name,
-      tags
+      tags,
+      targetDate
     ).filter((c) => c.category === 'eligible').length;
 
     return eligA - eligB;
@@ -484,7 +541,8 @@ export function autoBuildDailyRoster(
         assignedMap,
         ranks,
         post.name,
-        tags
+        tags,
+        targetDate
       );
 
       const best = candidates.find((c) => c.category === 'eligible');
@@ -509,7 +567,8 @@ export function autoBuildDailyRoster(
         assignedMap,
         ranks,
         post.name,
-        tags
+        tags,
+        targetDate
       ).filter((c) => c.category === 'intersticio_blocked').length;
 
       if (blockedByIntersticio > 0) {
@@ -530,4 +589,134 @@ export function autoBuildDailyRoster(
     unfilledCount,
     warnings,
   };
+}
+
+export interface WeeklyBuildDayResult {
+  roster: DailyRoster;
+  filledCount: number;
+  unfilledCount: number;
+  warnings: string[];
+  wasExisting: boolean;
+}
+
+/**
+ * Sequentially builds multiple consecutive daily rosters (e.g., 7-day weekly forecast),
+ * propagating each day's assignments into the running history so folgas, post rotation,
+ * scheduled impediments, holidays, and interstício are strictly respected across the entire period.
+ */
+export function autoBuildWeeklyRosters(params: {
+  startDate: string;
+  days: number;
+  personnel: Personnel[];
+  existingRosters: DailyRoster[];
+  postTemplates: PostTemplate[];
+  intersticioHours: number;
+  ranks: RankOption[];
+  tags: ImpedimentTag[];
+  holidays?: HolidayEntry[];
+  overwriteExisting?: boolean;
+}): WeeklyBuildDayResult[] {
+  const {
+    startDate,
+    days,
+    personnel,
+    existingRosters,
+    postTemplates,
+    intersticioHours,
+    ranks,
+    tags,
+    holidays,
+    overwriteExisting = false,
+  } = params;
+
+  const runningByDate = new Map<string, DailyRoster>(
+    existingRosters.map((r) => [r.date, r])
+  );
+  const results: WeeklyBuildDayResult[] = [];
+  const totalDays = Math.max(1, Math.min(31, days));
+
+  for (let i = 0; i < totalDays; i++) {
+    const dateISO = addDaysISO(startDate, i);
+    const existing = runningByDate.get(dateISO);
+
+    if (existing && !overwriteExisting) {
+      const filledCount = existing.posts.reduce(
+        (acc, p) => acc + p.slots.filter((s) => Boolean(s.militaryId)).length,
+        0
+      );
+      const totalSlots = existing.posts.reduce((acc, p) => acc + p.slots.length, 0);
+      results.push({
+        roster: existing,
+        filledCount,
+        unfilledCount: totalSlots - filledCount,
+        warnings: [],
+        wasExisting: true,
+      });
+      continue;
+    }
+
+    const holiday = findHolidayForDate(dateISO, holidays);
+    const isHoliday = Boolean(holiday);
+    const scaleType = inferScaleType(dateISO, isHoliday);
+
+    const templatePosts: DailyRosterPost[] = [];
+    for (const tpl of postTemplates) {
+      const count =
+        scaleType === 'vermelha' ? tpl.defaultVermelhaSlots : tpl.defaultBrancaSlots;
+      if (count <= 0) continue;
+      templatePosts.push({
+        id: `post-${dateISO}-${tpl.id}`,
+        templateId: tpl.id,
+        name: tpl.name,
+        allowedRanks: [...tpl.allowedRanks],
+        slots: Array.from({ length: count }, (_, idx) => ({
+          id: `slot-${dateISO}-${tpl.id}-${idx}`,
+          militaryId: null,
+        })),
+      });
+    }
+
+    const metricsMap = computeAllMetrics(
+      personnel,
+      Array.from(runningByDate.values()),
+      dateISO,
+      dateISO
+    );
+
+    const buildRes = autoBuildDailyRoster(
+      personnel,
+      metricsMap,
+      scaleType,
+      templatePosts,
+      intersticioHours,
+      ranks,
+      false,
+      tags,
+      dateISO
+    );
+
+    const dayRoster: DailyRoster = {
+      id: existing?.id || `roster-${dateISO}`,
+      date: dateISO,
+      scaleType,
+      isHoliday,
+      holidayName: holiday?.name,
+      intersticioHours,
+      posts: buildRes.posts,
+      notes: existing?.notes,
+      aditamentoNumber: existing?.aditamentoNumber,
+      savedAt: new Date().toISOString(),
+    };
+
+    runningByDate.set(dateISO, dayRoster);
+    results.push({
+      roster: dayRoster,
+      filledCount: buildRes.filledCount,
+      unfilledCount: buildRes.unfilledCount,
+      warnings: buildRes.warnings,
+      wasExisting: false,
+    });
+  }
+
+  return results;
 }

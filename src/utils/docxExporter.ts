@@ -871,3 +871,195 @@ export async function exportRosterToDocx(
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
   return filename;
 }
+
+function escapeHtmlForPrint(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderPartLinesHtml(text: string): string {
+  const rawLines = text.replace(/\r\n/g, '\n').split('\n');
+  const lines = rawLines.some((l) => l.trim().length > 0) ? rawLines : ['- Sem alteração'];
+  return lines.map((line) => `<p class="part-line">${escapeHtmlForPrint(line)}</p>`).join('');
+}
+
+/**
+ * Opens a clean A4 print window matching the official Aditamento layout
+ * so the user can print directly or save as PDF without formatting drift.
+ */
+export function printAditamentoAsPdf(
+  options: Omit<AditamentoExportOptions, 'brasaoImage'>
+): boolean {
+  const {
+    roster,
+    personnel,
+    config,
+    aditamentoNumber,
+    issueDate,
+    courseLine,
+    companyLine,
+    commanderFullName,
+    commanderWarName,
+    commanderRank,
+    commanderRole,
+    parte2,
+    parte3,
+    parte4,
+    includeEmptySlots,
+  } = options;
+
+  const adit = resolveAditamentoConfig(config);
+  const effectiveCourse = (courseLine ?? adit.courseLine).trim();
+  const effectiveCompany = (companyLine ?? adit.companyLine ?? config.companyName).trim();
+  const effectiveCmdFull = (commanderFullName ?? adit.commanderFullName).trim();
+  const effectiveCmdWar = (commanderWarName ?? adit.commanderWarName).trim();
+  const effectiveCmdRank = (commanderRank ?? adit.commanderRank).trim();
+  const effectiveCmdRole = (commanderRole ?? adit.commanderRole).trim();
+  const nrText = aditamentoNumber.trim() || suggestAditamentoNumber(roster.date, adit);
+
+  const tableRows = buildAditamentoTableRows(roster, personnel, includeEmptySlots);
+  const commanderRuns = splitCommanderNameRuns(
+    effectiveCmdFull,
+    effectiveCmdWar,
+    effectiveCmdRank
+  );
+  const commanderHtml = commanderRuns
+    .map((r) => (r.bold ? `<strong>${escapeHtmlForPrint(r.text)}</strong>` : escapeHtmlForPrint(r.text)))
+    .join('');
+
+  const brasaoUrl = adit.customBrasaoDataUrl || new URL('./brasao-republica.png', window.location.href).href;
+
+  const rowsHtml =
+    tableRows.length === 0
+      ? `<tr><td>&nbsp;</td><td>SEM SERVIÇO ESCALADO</td><td>&nbsp;</td></tr>`
+      : tableRows
+          .map((row) => {
+            const postoCell =
+              row.postGroupRowIndex === 0
+                ? `<td rowspan="${row.postGroupRowCount}">${escapeHtmlForPrint(row.posto)}</td>`
+                : '';
+            return `<tr><td>${escapeHtmlForPrint(row.numero) || '&nbsp;'}</td><td>${escapeHtmlForPrint(row.nome) || '&nbsp;'}</td>${postoCell}</tr>`;
+          })
+          .join('');
+
+  const title = buildAditamentoFilename(nrText, roster.date).replace(/\.docx$/i, '');
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtmlForPrint(title)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 1.8cm 2.5cm 2cm 2.5cm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: #000;
+      background: #fff;
+      text-align: center;
+      font-size: 11pt;
+      line-height: 1.3;
+    }
+    p { margin: 0; }
+    .brasao { width: 2.55cm; height: 2.55cm; object-fit: contain; margin-bottom: 6pt; }
+    .om-sub { font-size: 10pt; margin-bottom: 4pt; }
+    .adit-title { margin-top: 14pt; }
+    .underline { text-decoration: underline; }
+    .service-heading { margin-top: 10pt; margin-bottom: 5pt; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10.5pt;
+    }
+    th, td {
+      border: 0.75pt solid #000;
+      padding: 3.5pt 4pt;
+      text-align: center;
+      vertical-align: middle;
+      font-weight: normal;
+      word-wrap: break-word;
+    }
+    .part-block { margin-top: 14pt; }
+    .part-line { font-size: 10.5pt; margin-top: 1.5pt; }
+    .location { margin-top: 18pt; }
+    .signature { margin-top: 22pt; }
+  </style>
+</head>
+<body>
+  <img class="brasao" src="${escapeHtmlForPrint(brasaoUrl)}" alt="Brasão da República" />
+  ${adit.ministryLine ? `<p>${escapeHtmlForPrint(adit.ministryLine)}</p>` : ''}
+  ${adit.forceLine ? `<p>${escapeHtmlForPrint(adit.forceLine)}</p>` : ''}
+  ${adit.omLine ? `<p>${escapeHtmlForPrint(adit.omLine)}</p>` : ''}
+  ${adit.omSubtitle ? `<p class="om-sub">${escapeHtmlForPrint(adit.omSubtitle)}</p>` : ''}
+  ${effectiveCourse ? `<p>${escapeHtmlForPrint(effectiveCourse)}</p>` : ''}
+  ${effectiveCompany ? `<p>${escapeHtmlForPrint(effectiveCompany)}</p>` : ''}
+
+  <div class="adit-title">
+    <p>ADITAMENTO Nr ${escapeHtmlForPrint(nrText)} ao Boletim Interno</p>
+    <p class="underline">1ª PARTE – SERVIÇOS DIÁRIOS</p>
+  </div>
+
+  <p class="service-heading">${escapeHtmlForPrint(formatMilitaryServiceHeading(roster.date))}</p>
+
+  <table>
+    <colgroup>
+      <col style="width: 10.5%;" />
+      <col style="width: 39.5%;" />
+      <col style="width: 50%;" />
+    </colgroup>
+    <thead>
+      <tr>
+        <th>Nº</th>
+        <th>NOME</th>
+        <th>POSTO</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml}
+    </tbody>
+  </table>
+
+  <div class="part-block">
+    <p class="underline">2ª PARTE – INSTRUÇÃO</p>
+    ${renderPartLinesHtml(parte2)}
+  </div>
+  <div class="part-block">
+    <p class="underline">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</p>
+    ${renderPartLinesHtml(parte3)}
+  </div>
+  <div class="part-block">
+    <p class="underline">4ª PARTE - JUSTIÇA E DISCIPLINA</p>
+    ${renderPartLinesHtml(parte4)}
+  </div>
+
+  <div class="location">
+    <p>${escapeHtmlForPrint(adit.locationLine)}</p>
+    <p>${escapeHtmlForPrint(formatMilitaryDateUpper(issueDate || roster.date))}</p>
+  </div>
+
+  <div class="signature">
+    ${commanderHtml ? `<p>${commanderHtml}</p>` : ''}
+    ${effectiveCmdRole ? `<p>${escapeHtmlForPrint(effectiveCmdRole)}</p>` : ''}
+  </div>
+
+  <script>
+    window.addEventListener('load', function() {
+      setTimeout(function() { window.print(); }, 250);
+    });
+  </script>
+</body>
+</html>`;
+
+  const printWin = window.open('', '_blank', 'width=850,height=1050');
+  if (!printWin) return false;
+  printWin.document.open();
+  printWin.document.write(html);
+  printWin.document.close();
+  return true;
+}
