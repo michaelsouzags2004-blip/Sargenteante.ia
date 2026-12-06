@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Eraser,
+  FileText,
   Minus,
   Pencil,
   Plus,
@@ -40,6 +41,7 @@ import {
   getAllRanks,
   getPersonPostEligibility,
 } from '../utils/risgEngine';
+import { DocxExportModal } from './DocxExportModal';
 import { ImpedimentTagBadge } from './ImpedimentTagBadge';
 
 interface RosterBuilderViewProps {
@@ -92,10 +94,12 @@ export function RosterBuilderView({
   );
   const [posts, setPosts] = useState<DailyRosterPost[]>([]);
   const [notes, setNotes] = useState<string>('');
+  const [aditamentoNumber, setAditamentoNumber] = useState<string | undefined>(undefined);
   const [autoWarnings, setAutoWarnings] = useState<string[]>([]);
   const [isDirty, setIsDirty] = useState<boolean>(false);
 
   // Modals & inline editors state
+  const [exportModalOpen, setExportModalOpen] = useState<boolean>(false);
   const [pickerTarget, setPickerTarget] = useState<{ postId: string; slotId: string } | null>(null);
   const [pickerSearch, setPickerSearch] = useState<string>('');
   const [addPostOpen, setAddPostOpen] = useState<boolean>(false);
@@ -144,6 +148,7 @@ export function RosterBuilderView({
         }))
       );
       setNotes(existing.notes || '');
+      setAditamentoNumber(existing.aditamentoNumber);
       setAutoWarnings([]);
       setIsDirty(false);
     } else {
@@ -154,6 +159,7 @@ export function RosterBuilderView({
       setIntersticioHours(data.config.defaultIntersticioHours);
       setPosts(buildPostsFromTemplates(data.postTemplates, inferred));
       setNotes('');
+      setAditamentoNumber(undefined);
       setAutoWarnings([]);
       setIsDirty(false);
     }
@@ -372,7 +378,7 @@ export function RosterBuilderView({
     setIsDirty(true);
   };
 
-  const buildCurrentRosterObject = (): DailyRoster => ({
+  const buildCurrentRosterObject = (overrideAditamentoNr?: string): DailyRoster => ({
     id: savedRosterForDate?.id || `roster-${selectedDate}`,
     date: selectedDate,
     scaleType,
@@ -381,6 +387,7 @@ export function RosterBuilderView({
     intersticioHours,
     posts,
     notes: notes.trim() || undefined,
+    aditamentoNumber: overrideAditamentoNr ?? aditamentoNumber,
     savedAt: new Date().toISOString(),
   });
 
@@ -484,6 +491,16 @@ export function RosterBuilderView({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExportModalOpen(true)}
+            disabled={posts.length === 0}
+            className="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+          >
+            <FileText className="h-4 w-4" />
+            <span>Exportar .docx</span>
+          </button>
+
           <button
             type="button"
             onClick={handleSave}
@@ -1347,6 +1364,21 @@ export function RosterBuilderView({
             </div>
           </div>
         </div>
+      )}
+
+      {exportModalOpen && (
+        <DocxExportModal
+          roster={buildCurrentRosterObject()}
+          data={data}
+          onClose={() => setExportModalOpen(false)}
+          onExported={(exportedNr) => {
+            setAditamentoNumber(exportedNr);
+            if (savedRosterForDate && !isDirty && savedRosterForDate.aditamentoNumber !== exportedNr) {
+              onSaveRoster(buildCurrentRosterObject(exportedNr));
+            }
+          }}
+          onNotify={onNotify}
+        />
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 import {
   Download,
+  FileText,
   Pencil,
   Plus,
   RotateCcw,
@@ -9,8 +10,10 @@ import {
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import {
+  AditamentoConfig,
   AppData,
   CompanyConfig,
+  DEFAULT_ADITAMENTO_CONFIG,
   DEFAULT_RANKS,
   ImpedimentTag,
   PostTemplate,
@@ -18,6 +21,11 @@ import {
   TagTone,
 } from '../types/roster';
 import { todayISO } from '../utils/date';
+import {
+  deriveCommanderRoleFromCompany,
+  resolveAditamentoConfig,
+  splitCommanderNameRuns,
+} from '../utils/docxExporter';
 import { getAllRanks } from '../utils/risgEngine';
 import { ImpedimentTagBadge } from './ImpedimentTagBadge';
 
@@ -50,6 +58,12 @@ export function SettingsView({
   const [companyName, setCompanyName] = useState(data.config.companyName);
   const [unitName, setUnitName] = useState(data.config.unitName);
   const [defaultIntersticio, setDefaultIntersticio] = useState(data.config.defaultIntersticioHours);
+
+  // Aditamento (.docx) Document Config Form
+  const [aditDraft, setAditDraft] = useState<AditamentoConfig>(() =>
+    resolveAditamentoConfig(data.config)
+  );
+  const brasaoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Custom Rank Form
   const [newRankCode, setNewRankCode] = useState('');
@@ -99,6 +113,66 @@ export function SettingsView({
     });
     onNotify('Configurações da Subunidade salvas.');
   };
+
+  const handleSaveAditamento = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateConfig({
+      aditamento: {
+        ...aditDraft,
+        ministryLine: aditDraft.ministryLine.trim(),
+        forceLine: aditDraft.forceLine.trim(),
+        omLine: aditDraft.omLine.trim(),
+        omSubtitle: aditDraft.omSubtitle.trim(),
+        courseLine: aditDraft.courseLine.trim(),
+        companyLine: (aditDraft.companyLine ?? '').trim(),
+        locationLine: aditDraft.locationLine.trim(),
+        commanderFullName: aditDraft.commanderFullName.trim(),
+        commanderWarName: aditDraft.commanderWarName.trim(),
+        commanderRank: aditDraft.commanderRank.trim(),
+        commanderRole: aditDraft.commanderRole.trim(),
+        baseNumber: Math.max(1, Number(aditDraft.baseNumber) || 1),
+      },
+    });
+    onNotify('Modelo do Aditamento (.docx) salvo com sucesso.');
+  };
+
+  const handleBrasaoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!/^image\/(png|jpeg|jpg)$/i.test(file.type)) {
+      onNotify('Envie uma imagem PNG ou JPG para o Brasão.', 'warning');
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        const next = { ...aditDraft, customBrasaoDataUrl: reader.result };
+        setAditDraft(next);
+        onUpdateConfig({ aditamento: next });
+        onNotify('Brasão personalizado aplicado ao modelo .docx.');
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleResetAditamentoDefaults = () => {
+    const fresh = { ...DEFAULT_ADITAMENTO_CONFIG };
+    setAditDraft(fresh);
+    onUpdateConfig({ aditamento: fresh });
+    onNotify('Modelo padrão do Aditamento restaurado.');
+  };
+
+  const commanderPreviewRuns = useMemo(
+    () =>
+      splitCommanderNameRuns(
+        aditDraft.commanderFullName,
+        aditDraft.commanderWarName,
+        aditDraft.commanderRank
+      ),
+    [aditDraft.commanderFullName, aditDraft.commanderWarName, aditDraft.commanderRank]
+  );
 
   const handleAddRank = (e: React.FormEvent) => {
     e.preventDefault();
@@ -890,6 +964,276 @@ export function SettingsView({
           </div>
         </section>
       </div>
+
+      {/* Section 4: Modelo do Aditamento (.docx) */}
+      <form
+        onSubmit={handleSaveAditamento}
+        className="bg-surface border border-line rounded-md overflow-hidden"
+      >
+        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <FileText className="h-5 w-5 text-olive mt-0.5 shrink-0" />
+            <div>
+              <h2 className="text-base font-display font-semibold text-ink">
+                Modelo do Aditamento ao Boletim Interno (.docx)
+              </h2>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Configure o cabeçalho institucional, Brasão, numeração automática do Aditamento e assinatura do Comandante usados ao exportar a escala em Word (.docx).
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleResetAditamentoDefaults}
+            className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center"
+          >
+            Restaurar padrão AMAN
+          </button>
+        </div>
+
+        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Header & Location */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 1 (Ministério)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.ministryLine}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, ministryLine: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 2 (Força)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.forceLine}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, forceLine: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 3 (Organização Militar)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.omLine}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, omLine: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 4 (Subtítulo da OM)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.omSubtitle}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, omSubtitle: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 5 (Curso / Batalhão)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.courseLine}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, courseLine: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Linha 6 (Companhia / Subunidade)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.companyLine ?? data.config.companyName}
+                  onChange={(e) => {
+                    const nextCompany = e.target.value;
+                    setAditDraft((p) => ({
+                      ...p,
+                      companyLine: nextCompany,
+                      commanderRole: deriveCommanderRoleFromCompany(p.commanderRole, nextCompany),
+                    }));
+                  }}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-1">
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Quartel / Local (rodapé)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.locationLine}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, locationLine: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Nº Base do Aditamento
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  value={aditDraft.baseNumber}
+                  onChange={(e) =>
+                    setAditDraft((p) => ({
+                      ...p,
+                      baseNumber: Math.max(1, Number(e.target.value) || 1),
+                    }))
+                  }
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Data de Referência (Nº Base)
+                </label>
+                <input
+                  type="date"
+                  value={aditDraft.baseDate}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, baseDate: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Commander Signature & Brasão */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Nome Completo do Comandante
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.commanderFullName}
+                  onChange={(e) =>
+                    setAditDraft((p) => ({ ...p, commanderFullName: e.target.value }))
+                  }
+                  placeholder="Ex.: Rodrigo Ayres Chaves"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Nome de Guerra (negrito)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.commanderWarName}
+                  onChange={(e) =>
+                    setAditDraft((p) => ({ ...p, commanderWarName: e.target.value }))
+                  }
+                  placeholder="Ex.: Ayres"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Posto (negrito)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.commanderRank}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, commanderRank: e.target.value }))}
+                  placeholder="Ex.: Cap"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Cargo / Função (linha 2 da assinatura)
+                </label>
+                <input
+                  type="text"
+                  value={aditDraft.commanderRole}
+                  onChange={(e) => setAditDraft((p) => ({ ...p, commanderRole: e.target.value }))}
+                  placeholder="Ex.: Cmt 3ª Cia C Bas"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            {/* Signature & Brasão Preview */}
+            <div className="p-3.5 rounded-md border border-line bg-canvas/50 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <img
+                  src={aditDraft.customBrasaoDataUrl || './brasao-republica.png'}
+                  alt="Brasão do Aditamento"
+                  className="h-12 w-12 object-contain bg-white border border-line rounded p-1 shrink-0"
+                />
+                <div className="min-w-0 text-xs">
+                  <p className="text-[11px] text-ink-muted">Prévia da assinatura:</p>
+                  <p className="text-ink truncate">
+                    {commanderPreviewRuns.map((run, i) =>
+                      run.bold ? <strong key={i}>{run.text}</strong> : <span key={i}>{run.text}</span>
+                    )}
+                  </p>
+                  <p className="text-ink-secondary truncate">{aditDraft.commanderRole}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => brasaoInputRef.current?.click()}
+                  className="px-2.5 py-1.5 text-[11px] font-medium border border-line rounded bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
+                >
+                  Trocar Brasão
+                </button>
+                {aditDraft.customBrasaoDataUrl && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = { ...aditDraft, customBrasaoDataUrl: undefined };
+                      setAditDraft(next);
+                      onUpdateConfig({ aditamento: next });
+                      onNotify('Brasão padrão restaurado.');
+                    }}
+                    className="text-[11px] text-ink-muted hover:text-vermelha text-center"
+                  >
+                    Usar padrão
+                  </button>
+                )}
+                <input
+                  ref={brasaoInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={handleBrasaoUpload}
+                  className="hidden"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 py-3.5 bg-canvas/35 border-t border-line flex justify-end">
+          <button
+            type="submit"
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+          >
+            <Save className="h-4 w-4" />
+            <span>Salvar Modelo do Aditamento</span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

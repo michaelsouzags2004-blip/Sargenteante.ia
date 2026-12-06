@@ -173,6 +173,7 @@ export default function App() {
               <HistoryView
                 data={store.data}
                 onEditRoster={handleOpenBuilderForDate}
+                onSaveRoster={store.saveRoster}
                 onDeleteRoster={store.deleteRoster}
                 onNotify={notify}
               />

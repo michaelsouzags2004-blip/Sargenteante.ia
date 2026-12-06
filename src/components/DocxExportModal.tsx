@@ -1,0 +1,511 @@
+import { Download, FileText, Loader2, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { AppData, DailyRoster } from '../types/roster';
+import { formatDateBR } from '../utils/date';
+import {
+  buildAditamentoTableRows,
+  deriveCommanderRoleFromCompany,
+  exportRosterToDocx,
+  formatMilitaryDateUpper,
+  formatMilitaryServiceHeading,
+  resolveAditamentoConfig,
+  splitCommanderNameRuns,
+  suggestAditamentoNumber,
+} from '../utils/docxExporter';
+
+interface DocxExportModalProps {
+  roster: DailyRoster;
+  data: AppData;
+  onClose: () => void;
+  onExported?: (aditamentoNumber: string, filename: string) => void;
+  onNotify: (message: string, tone?: 'success' | 'warning') => void;
+}
+
+export function DocxExportModal({
+  roster,
+  data,
+  onClose,
+  onExported,
+  onNotify,
+}: DocxExportModalProps) {
+  const adit = useMemo(() => resolveAditamentoConfig(data.config), [data.config]);
+
+  const [aditamentoNumber, setAditamentoNumber] = useState<string>(
+    () => roster.aditamentoNumber || suggestAditamentoNumber(roster.date, adit)
+  );
+  const [issueDate, setIssueDate] = useState<string>(roster.date);
+  const [courseLine, setCourseLine] = useState<string>(adit.courseLine);
+  const [companyLine, setCompanyLine] = useState<string>(
+    adit.companyLine ?? data.config.companyName
+  );
+  const [commanderFullName, setCommanderFullName] = useState<string>(adit.commanderFullName);
+  const [commanderWarName, setCommanderWarName] = useState<string>(adit.commanderWarName);
+  const [commanderRank, setCommanderRank] = useState<string>(adit.commanderRank);
+  const [commanderRole, setCommanderRole] = useState<string>(() =>
+    deriveCommanderRoleFromCompany(
+      adit.commanderRole,
+      adit.companyLine ?? data.config.companyName
+    )
+  );
+  const [parte2, setParte2] = useState<string>(adit.defaultParte2);
+  const [parte3, setParte3] = useState<string>(adit.defaultParte3);
+  const [parte4, setParte4] = useState<string>(adit.defaultParte4);
+  const [includeEmptySlots, setIncludeEmptySlots] = useState<boolean>(true);
+  const [exporting, setExporting] = useState<boolean>(false);
+
+  const handleCompanyLineChange = (nextCompany: string) => {
+    setCompanyLine(nextCompany);
+    setCommanderRole((prevRole) => deriveCommanderRoleFromCompany(prevRole, nextCompany));
+  };
+
+  // Close on Escape
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !exporting) onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exporting, onClose]);
+
+  const tableRows = useMemo(
+    () => buildAditamentoTableRows(roster, data.personnel, includeEmptySlots),
+    [roster, data.personnel, includeEmptySlots]
+  );
+
+  const emptySlotCount = useMemo(
+    () =>
+      roster.posts.reduce(
+        (acc, p) => acc + p.slots.filter((s) => !s.militaryId).length,
+        0
+      ),
+    [roster.posts]
+  );
+
+  const commanderRuns = useMemo(
+    () => splitCommanderNameRuns(commanderFullName, commanderWarName, commanderRank),
+    [commanderFullName, commanderWarName, commanderRank]
+  );
+
+  const brasaoSrc = adit.customBrasaoDataUrl || './brasao-republica.png';
+
+  const handleDownload = async () => {
+    setExporting(true);
+    try {
+      const cleanNr =
+        aditamentoNumber.trim() || suggestAditamentoNumber(roster.date, adit);
+      const filename = await exportRosterToDocx({
+        roster,
+        personnel: data.personnel,
+        config: data.config,
+        aditamentoNumber: cleanNr,
+        issueDate: issueDate || roster.date,
+        courseLine,
+        companyLine,
+        commanderFullName,
+        commanderWarName,
+        commanderRank,
+        commanderRole,
+        parte2,
+        parte3,
+        parte4,
+        includeEmptySlots,
+      });
+      onExported?.(cleanNr, filename);
+      onNotify(`Aditamento "${filename}" gerado e baixado com sucesso.`);
+      onClose();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Falha ao gerar arquivo .docx.';
+      onNotify(msg, 'warning');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const renderLines = (text: string) => {
+    const lines = text.replace(/\r\n/g, '\n').split('\n');
+    const safeLines = lines.some((l) => l.trim().length > 0) ? lines : ['- Sem alteração'];
+    return safeLines.map((line, i) => (
+      <p key={i} className="leading-[1.35] min-h-[1em]">
+        {line}
+      </p>
+    ));
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="docx-export-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !exporting) onClose();
+      }}
+    >
+      <div className="bg-surface border border-line rounded-lg shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+        {/* Modal Header */}
+        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 rounded-md bg-olive-soft text-olive flex items-center justify-center shrink-0">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h2
+                id="docx-export-title"
+                className="text-base font-display font-bold text-ink truncate"
+              >
+                Exportar Aditamento da Escala (.docx)
+              </h2>
+              <p className="text-xs text-ink-secondary truncate">
+                Escala de {formatDateBR(roster.date)} · Formato oficial de Aditamento ao Boletim Interno
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={exporting}
+            className="p-1.5 text-ink-muted hover:text-ink rounded-md transition-colors"
+            aria-label="Fechar janela de exportação"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {/* Body: Left Controls + Right Live A4 Preview */}
+        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-line">
+          {/* Controls Column */}
+          <div className="lg:col-span-5 p-5 space-y-4 bg-canvas/35">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Nº do Aditamento
+                </label>
+                <input
+                  type="text"
+                  value={aditamentoNumber}
+                  onChange={(e) => setAditamentoNumber(e.target.value)}
+                  placeholder="Ex.: 241/26"
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Data de Emissão
+                </label>
+                <input
+                  type="date"
+                  value={issueDate}
+                  onChange={(e) => setIssueDate(e.target.value)}
+                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Curso / Batalhão
+                </label>
+                <input
+                  type="text"
+                  value={courseLine}
+                  onChange={(e) => setCourseLine(e.target.value)}
+                  placeholder="Ex.: Curso Básico"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Companhia / Subunidade
+                </label>
+                <input
+                  type="text"
+                  value={companyLine}
+                  onChange={(e) => handleCompanyLineChange(e.target.value)}
+                  placeholder="Ex.: 3ª Companhia – Águia Guerreira"
+                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div className="p-3 rounded-md border border-line bg-surface space-y-2.5">
+              <p className="text-[11px] font-semibold text-ink-secondary">
+                Comandante da Companhia (Assinatura)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                <div className="sm:col-span-6">
+                  <label className="block text-[11px] text-ink-muted mb-0.5">
+                    Nome Completo
+                  </label>
+                  <input
+                    type="text"
+                    value={commanderFullName}
+                    onChange={(e) => setCommanderFullName(e.target.value)}
+                    placeholder="Ex.: Rodrigo Ayres Chaves"
+                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-[11px] text-ink-muted mb-0.5">
+                    Nome de Guerra
+                  </label>
+                  <input
+                    type="text"
+                    value={commanderWarName}
+                    onChange={(e) => setCommanderWarName(e.target.value)}
+                    placeholder="Ex.: Ayres"
+                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-ink-muted mb-0.5">
+                    Posto
+                  </label>
+                  <input
+                    type="text"
+                    value={commanderRank}
+                    onChange={(e) => setCommanderRank(e.target.value)}
+                    placeholder="Cap"
+                    className="w-full px-2 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block text-[11px] text-ink-muted mb-0.5">
+                  Função (atualiza automático com a Cia)
+                </label>
+                <input
+                  type="text"
+                  value={commanderRole}
+                  onChange={(e) => setCommanderRole(e.target.value)}
+                  placeholder="Ex.: Cmt 3ª Cia C Bas"
+                  className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">
+                2ª Parte – Instrução
+              </label>
+              <textarea
+                rows={2}
+                value={parte2}
+                onChange={(e) => setParte2(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-medium text-ink-secondary">
+                  3ª Parte – Assuntos Gerais e Administrativos
+                </label>
+                {roster.notes && (
+                  <button
+                    type="button"
+                    onClick={() => setParte3(roster.notes || '- Sem alteração')}
+                    className="text-[11px] font-medium text-olive hover:underline whitespace-nowrap"
+                  >
+                    Usar obs. da escala
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={2}
+                value={parte3}
+                onChange={(e) => setParte3(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">
+                4ª Parte – Justiça e Disciplina
+              </label>
+              <textarea
+                rows={2}
+                value={parte4}
+                onChange={(e) => setParte4(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+              />
+            </div>
+
+            {emptySlotCount > 0 && (
+              <label className="flex items-start gap-2 text-xs text-ink-secondary cursor-pointer select-none pt-1">
+                <input
+                  type="checkbox"
+                  checked={includeEmptySlots}
+                  onChange={(e) => setIncludeEmptySlots(e.target.checked)}
+                  className="mt-0.5 rounded border-line-strong text-olive focus:ring-olive"
+                />
+                <span>
+                  Incluir {emptySlotCount} vaga(s) descoberta(s) como linha(s) em branco na tabela
+                </span>
+              </label>
+            )}
+
+            <div className="p-3 rounded-md bg-surface border border-line text-[11px] text-ink-secondary leading-relaxed">
+              Cabeçalho institucional, Brasão, numeração sequencial base e dados do Comandante podem ser ajustados permanentemente na aba{' '}
+              <strong className="text-ink">Postos e Dados Locais</strong>.
+            </div>
+          </div>
+
+          {/* Live A4 Paper Preview */}
+          <div className="lg:col-span-7 p-4 sm:p-6 bg-surface-muted/80 overflow-y-auto">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
+                Pré-visualização A4 (.docx)
+              </span>
+              <span className="text-[11px] font-mono text-ink-muted tabular-nums">
+                {tableRows.length} {tableRows.length === 1 ? 'linha' : 'linhas'} na tabela
+              </span>
+            </div>
+
+            <div
+              className="mx-auto bg-white text-black shadow-md border border-line/80 px-7 sm:px-11 py-7 sm:py-9 max-w-[600px] text-center"
+              style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
+            >
+              {/* Brasão */}
+              <div className="flex justify-center mb-2">
+                <img
+                  src={brasaoSrc}
+                  alt="Brasão da República"
+                  className="h-[66px] w-[66px] object-contain"
+                />
+              </div>
+
+              {/* Cabeçalho */}
+              <div className="text-[11px] leading-[1.3]">
+                {adit.ministryLine && <p>{adit.ministryLine}</p>}
+                {adit.forceLine && <p>{adit.forceLine}</p>}
+                {adit.omLine && <p>{adit.omLine}</p>}
+                {adit.omSubtitle && <p className="text-[10px] mb-1.5">{adit.omSubtitle}</p>}
+                {courseLine.trim() && <p>{courseLine.trim()}</p>}
+                {companyLine.trim() && <p>{companyLine.trim()}</p>}
+              </div>
+
+              {/* Aditamento Title & 1ª Parte */}
+              <div className="mt-5 text-[11px] leading-[1.35]">
+                <p>
+                  ADITAMENTO Nr {aditamentoNumber.trim() || suggestAditamentoNumber(roster.date, adit)}{' '}
+                  ao Boletim Interno
+                </p>
+                <p className="underline">1ª PARTE – SERVIÇOS DIÁRIOS</p>
+              </div>
+
+              {/* Service Date Heading */}
+              <p className="mt-3.5 mb-1.5 text-[11px]">
+                {formatMilitaryServiceHeading(roster.date)}
+              </p>
+
+              {/* Official 3-column Service Table with Merged POSTO Column */}
+              <table className="w-full border-collapse border border-black text-[10.5px] leading-tight">
+                <thead>
+                  <tr>
+                    <th className="border border-black font-normal py-1 px-1.5 w-[11%]">Nº</th>
+                    <th className="border border-black font-normal py-1 px-2 w-[40%]">NOME</th>
+                    <th className="border border-black font-normal py-1 px-2 w-[49%]">POSTO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {tableRows.length === 0 ? (
+                    <tr>
+                      <td className="border border-black py-1.5 px-1.5">&nbsp;</td>
+                      <td className="border border-black py-1.5 px-2 text-neutral-500">
+                        SEM SERVIÇO ESCALADO
+                      </td>
+                      <td className="border border-black py-1.5 px-2">&nbsp;</td>
+                    </tr>
+                  ) : (
+                    tableRows.map((row, idx) => (
+                      <tr key={idx}>
+                        <td className="border border-black py-1 px-1.5 align-middle">
+                          {row.numero || '\u00A0'}
+                        </td>
+                        <td className="border border-black py-1 px-2 align-middle">
+                          {row.nome || '\u00A0'}
+                        </td>
+                        {row.postGroupRowIndex === 0 && (
+                          <td
+                            rowSpan={row.postGroupRowCount}
+                            className="border border-black py-1 px-2 align-middle"
+                          >
+                            {row.posto}
+                          </td>
+                        )}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+
+              {/* 2ª, 3ª, 4ª Partes */}
+              <div className="mt-6 space-y-3.5 text-[11px]">
+                <div>
+                  <p className="underline">2ª PARTE – INSTRUÇÃO</p>
+                  <div className="text-[10.5px] mt-0.5">{renderLines(parte2)}</div>
+                </div>
+                <div>
+                  <p className="underline">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</p>
+                  <div className="text-[10.5px] mt-0.5">{renderLines(parte3)}</div>
+                </div>
+                <div>
+                  <p className="underline">4ª PARTE - JUSTIÇA E DISCIPLINA</p>
+                  <div className="text-[10.5px] mt-0.5">{renderLines(parte4)}</div>
+                </div>
+              </div>
+
+              {/* Location & Date */}
+              <div className="mt-7 text-[11px] leading-[1.35]">
+                <p>{adit.locationLine}</p>
+                <p>{formatMilitaryDateUpper(issueDate || roster.date)}</p>
+              </div>
+
+              {/* Commander Signature */}
+              <div className="mt-8 text-[11px] leading-[1.35]">
+                <p>
+                  {commanderRuns.map((run, idx) =>
+                    run.bold ? (
+                      <strong key={idx}>{run.text}</strong>
+                    ) : (
+                      <span key={idx}>{run.text}</span>
+                    )
+                  )}
+                </p>
+                {commanderRole.trim() && <p>{commanderRole.trim()}</p>}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="px-5 py-3.5 border-t border-line bg-surface flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={exporting}
+            className="px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            onClick={handleDownload}
+            disabled={exporting}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-60 transition-colors"
+          >
+            {exporting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            <span>{exporting ? 'Gerando .docx...' : 'Baixar Arquivo (.docx)'}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

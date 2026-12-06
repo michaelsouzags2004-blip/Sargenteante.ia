@@ -100,6 +100,10 @@ function loadInitialData(): AppData {
         ...seed.config,
         ...(parsed.config || {}),
         ranks: resolveConfigRanks(parsed.config),
+        aditamento: {
+          ...seed.config.aditamento!,
+          ...(parsed.config?.aditamento || {}),
+        },
       },
       tags: Array.isArray(parsed.tags) && parsed.tags.length > 0 ? parsed.tags : seed.tags,
       postTemplates:
@@ -480,6 +484,10 @@ export function useSargenteacaoStore() {
           ...base.config,
           ...(appParsed.config || {}),
           ranks: resolveConfigRanks(appParsed.config),
+          aditamento: {
+            ...base.config.aditamento!,
+            ...(appParsed.config?.aditamento || {}),
+          },
         },
         tags: Array.isArray(appParsed.tags) && appParsed.tags.length > 0 ? appParsed.tags : base.tags,
         postTemplates:
