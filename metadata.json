@@ -1,0 +1,6 @@
+{
+  "name": "Sargenteação — Escala de Serviço",
+  "description": "Aplicativo local de sargenteação para controle do efetivo apto e impedido, etiquetas de afastamento e montagem da escala diária Branca e Vermelha respeitando interstício e folga (RISG).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

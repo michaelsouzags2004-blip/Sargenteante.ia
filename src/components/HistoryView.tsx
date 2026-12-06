@@ -1,0 +1,449 @@
+import { Calendar, Pencil, Search, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AppData } from '../types/roster';
+import { formatDateBR, formatWeekdayBR, todayISO } from '../utils/date';
+import { computeAllMetrics, getRankOrder } from '../utils/risgEngine';
+
+interface HistoryViewProps {
+  data: AppData;
+  onEditRoster: (date: string) => void;
+  onDeleteRoster: (date: string) => void;
+  onNotify: (message: string, tone?: 'success' | 'warning') => void;
+}
+
+export function HistoryView({
+  data,
+  onEditRoster,
+  onDeleteRoster,
+  onNotify,
+}: HistoryViewProps) {
+  const [activeTab, setActiveTab] = useState<'rosters' | 'by_post'>('rosters');
+  const [search, setSearch] = useState('');
+  const [scaleFilter, setScaleFilter] = useState<'all' | 'branca' | 'vermelha'>('all');
+  const [postFilter, setPostFilter] = useState<string>('ALL');
+  const [confirmDeleteDate, setConfirmDeleteDate] = useState<string | null>(null);
+
+  const personMap = useMemo(
+    () => new Map(data.personnel.map((p) => [p.id, p])),
+    [data.personnel]
+  );
+
+  // Collect every unique post name ever used across templates and saved rosters
+  const allPostNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const tpl of data.postTemplates) names.add(tpl.name);
+    for (const r of data.rosters) {
+      for (const p of r.posts) names.add(p.name);
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  }, [data.postTemplates, data.rosters]);
+
+  const filteredRosters = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return [...data.rosters]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .filter((roster) => {
+        if (scaleFilter !== 'all' && roster.scaleType !== scaleFilter) return false;
+        if (postFilter !== 'ALL' && !roster.posts.some((p) => p.name === postFilter)) {
+          return false;
+        }
+        if (q) {
+          const dateMatch = formatDateBR(roster.date).includes(q);
+          const holidayMatch = (roster.holidayName || '').toLowerCase().includes(q);
+          const postOrPersonMatch = roster.posts.some((post) => {
+            if (post.name.toLowerCase().includes(q)) return true;
+            return post.slots.some((slot) => {
+              if (!slot.militaryId) return false;
+              const p = personMap.get(slot.militaryId);
+              if (!p) return false;
+              return (
+                p.warName.toLowerCase().includes(q) ||
+                p.number.toLowerCase().includes(q) ||
+                p.rank.toLowerCase().includes(q)
+              );
+            });
+          });
+          if (!dateMatch && !holidayMatch && !postOrPersonMatch) return false;
+        }
+        return true;
+      });
+  }, [data.rosters, scaleFilter, postFilter, search, personMap]);
+
+  // Metrics for "Quem já tirou cada posto" ledger
+  const metricsMap = useMemo(
+    () => computeAllMetrics(data.personnel, data.rosters, todayISO()),
+    [data.personnel, data.rosters]
+  );
+
+  const postLedgerRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return data.personnel
+      .filter((p) => p.active)
+      .map((person) => {
+        const m = metricsMap[person.id];
+        const countForSelected =
+          postFilter === 'ALL'
+            ? m?.totalDuties || 0
+            : m?.postCounts[postFilter] || 0;
+        const lastDateForSelected =
+          postFilter === 'ALL'
+            ? m?.lastAnyDutyDate || null
+            : m?.lastPostDates[postFilter] || null;
+        return {
+          person,
+          metrics: m,
+          countForSelected,
+          lastDateForSelected,
+        };
+      })
+      .filter(({ person }) => {
+        if (!q) return true;
+        return (
+          person.warName.toLowerCase().includes(q) ||
+          person.number.toLowerCase().includes(q) ||
+          person.rank.toLowerCase().includes(q) ||
+          person.platoon.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => {
+        if (b.countForSelected !== a.countForSelected) {
+          return b.countForSelected - a.countForSelected;
+        }
+        return (
+          getRankOrder(a.person.rank, data.config.ranks) -
+          getRankOrder(b.person.rank, data.config.ranks)
+        );
+      });
+  }, [data.personnel, data.config.ranks, metricsMap, postFilter, search]);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
+        <div>
+          <p className="text-xs text-ink-muted font-mono tabular-nums">
+            {data.rosters.length} escala(s) confirmada(s) no arquivo local
+          </p>
+          <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
+            Histórico de Serviços e Postos
+          </h1>
+          <p className="text-sm text-ink-secondary mt-1">
+            Consulte todas as escalas confirmadas e verifique exatamente quem já tirou cada posto de serviço.
+          </p>
+        </div>
+
+        <div className="flex items-center p-1 bg-surface-muted rounded-md border border-line shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('rosters')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+              activeTab === 'rosters'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Escalas Diárias Salvas
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('by_post')}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+              activeTab === 'by_post'
+                ? 'bg-surface text-ink shadow-xs'
+                : 'text-ink-secondary hover:text-ink'
+            }`}
+          >
+            Quem Já Tirou Cada Posto
+          </button>
+        </div>
+      </div>
+
+      {/* Filter bar */}
+      <div className="bg-surface border border-line rounded-md p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={
+              activeTab === 'rosters'
+                ? 'Buscar por militar, posto ou data (dd/mm)...'
+                : 'Buscar militar por nome, número ou graduação...'
+            }
+            className="w-full pl-9 pr-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {activeTab === 'rosters' && (
+            <select
+              value={scaleFilter}
+              onChange={(e) => setScaleFilter(e.target.value as 'all' | 'branca' | 'vermelha')}
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+            >
+              <option value="all">Todas escalas (Branca e Vermelha)</option>
+              <option value="branca">Somente Escala Branca</option>
+              <option value="vermelha">Somente Escala Vermelha</option>
+            </select>
+          )}
+
+          <select
+            value={postFilter}
+            onChange={(e) => setPostFilter(e.target.value)}
+            className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+          >
+            <option value="ALL">
+              {activeTab === 'rosters' ? 'Todos os postos' : 'Todos os postos (resumo geral)'}
+            </option>
+            {allPostNames.map((name) => (
+              <option key={name} value={name}>
+                Posto: {name}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Tab 1: Chronological Saved Rosters */}
+      {activeTab === 'rosters' && (
+        <div className="space-y-4">
+          {filteredRosters.length === 0 ? (
+            <div className="bg-surface border border-line rounded-md p-10 text-center">
+              <Calendar className="h-7 w-7 text-ink-muted mx-auto mb-2" />
+              <p className="text-sm font-medium text-ink">Nenhuma escala encontrada</p>
+              <p className="text-xs text-ink-muted mt-1">
+                Ajuste os filtros ou salve uma nova escala diária na aba Montar Escala.
+              </p>
+            </div>
+          ) : (
+            filteredRosters.map((roster) => {
+              const totalSlots = roster.posts.reduce((acc, p) => acc + p.slots.length, 0);
+              const filledSlots = roster.posts.reduce(
+                (acc, p) => acc + p.slots.filter((s) => Boolean(s.militaryId)).length,
+                0
+              );
+
+              return (
+                <article
+                  key={roster.id}
+                  className="bg-surface border border-line rounded-md overflow-hidden"
+                >
+                  <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <h2 className="text-sm font-display font-bold text-ink font-mono tabular-nums">
+                          {formatDateBR(roster.date)}
+                        </h2>
+                        <span className="text-xs text-ink-secondary">
+                          {formatWeekdayBR(roster.date)}
+                        </span>
+                        <span className="text-xs text-ink-muted">·</span>
+                        <span
+                          className={`text-xs font-semibold ${
+                            roster.scaleType === 'vermelha' ? 'text-vermelha' : 'text-ink'
+                          }`}
+                        >
+                          {roster.scaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}
+                        </span>
+                        {roster.isHoliday && (
+                          <span className="text-xs text-vermelha">
+                            · Feriado{roster.holidayName ? ` (${roster.holidayName})` : ''}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
+                        Interstício {roster.intersticioHours}h · {filledSlots}/{totalSlots} vagas preenchidas
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onEditRoster(roster.date)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Editar</span>
+                      </button>
+
+                      {confirmDeleteDate === roster.date ? (
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onDeleteRoster(roster.date);
+                              setConfirmDeleteDate(null);
+                              onNotify(
+                                `Escala de ${formatDateBR(roster.date)} removida. Folgas recalculadas.`
+                              );
+                            }}
+                            className="px-2.5 py-1.5 text-xs font-medium bg-vermelha text-white rounded"
+                          >
+                            Confirmar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteDate(null)}
+                            className="px-2 py-1.5 text-xs text-ink-muted hover:text-ink"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteDate(roster.date)}
+                          className="p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
+                          title="Excluir escala do histórico"
+                          aria-label={`Excluir escala de ${formatDateBR(roster.date)}`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="px-4 sm:px-5 py-3 divide-y divide-line/70">
+                    {roster.posts
+                      .filter((p) => postFilter === 'ALL' || p.name === postFilter)
+                      .map((post) => {
+                        const members = post.slots.map((s) =>
+                          s.militaryId ? personMap.get(s.militaryId) || null : null
+                        );
+                        return (
+                          <div
+                            key={post.id}
+                            className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 text-xs"
+                          >
+                            <span className="font-semibold text-ink shrink-0">
+                              {post.name}{' '}
+                              <span className="font-mono font-normal text-ink-muted">
+                                ({post.slots.length})
+                              </span>
+                            </span>
+                            <div className="flex flex-wrap sm:justify-end gap-x-3 gap-y-1 text-ink-secondary">
+                              {members.map((m, idx) =>
+                                m ? (
+                                  <span key={`${post.id}-${idx}`} className="text-ink">
+                                    {m.rank} <strong>{m.warName}</strong>{' '}
+                                    <span className="font-mono text-ink-muted">({m.number})</span>
+                                  </span>
+                                ) : (
+                                  <span
+                                    key={`${post.id}-${idx}`}
+                                    className="text-alerta italic"
+                                  >
+                                    Vaga descoberta
+                                  </span>
+                                )
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+
+                  {roster.notes && (
+                    <div className="px-4 sm:px-5 py-2.5 bg-canvas/50 border-t border-line text-xs text-ink-secondary">
+                      <strong>Obs:</strong> {roster.notes}
+                    </div>
+                  )}
+                </article>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: Ledger of Who Pulled Each Post */}
+      {activeTab === 'by_post' && (
+        <div className="bg-surface border border-line rounded-md overflow-hidden">
+          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex items-center justify-between gap-2">
+            <h2 className="text-sm font-display font-semibold text-ink">
+              {postFilter === 'ALL'
+                ? 'Registro Geral de Serviços e Postos por Militar'
+                : `Militares que já tiraram: ${postFilter}`}
+            </h2>
+            <span className="text-xs font-mono text-ink-muted tabular-nums">
+              {postLedgerRows.length} militares
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-xs text-ink-muted">
+                  <th className="px-4 py-3 font-medium">Militar</th>
+                  <th className="px-4 py-3 font-medium text-right">
+                    {postFilter === 'ALL' ? 'Total Serviços' : `Vezes em ${postFilter}`}
+                  </th>
+                  <th className="px-4 py-3 font-medium text-right">Última Data</th>
+                  <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
+                  <th className="px-4 py-3 font-medium">Detalhamento por Posto</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {postLedgerRows.map(({ person, metrics, countForSelected, lastDateForSelected }) => {
+                  const postEntries = Object.entries(metrics?.postCounts || {}).sort(
+                    (a, b) => b[1] - a[1]
+                  );
+
+                  return (
+                    <tr key={person.id} className="hover:bg-canvas/60">
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <span className="font-semibold text-ink">
+                          {person.rank} {person.warName}
+                        </span>
+                        <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
+                          Nº {person.number} · {person.platoon}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums">
+                        <span className={countForSelected > 0 ? 'text-ink' : 'text-ink-muted'}>
+                          {countForSelected}x
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap">
+                        {formatDateBR(lastDateForSelected)}
+                      </td>
+
+                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                        <span className="text-ink">{metrics?.totalBranca || 0}B</span>
+                        <span className="mx-1 text-line-strong">/</span>
+                        <span className="text-vermelha">{metrics?.totalVermelha || 0}V</span>
+                      </td>
+
+                      <td className="px-4 py-3 text-xs text-ink-secondary">
+                        {postEntries.length === 0 ? (
+                          <span className="text-ink-muted">Nenhum serviço registrado</span>
+                        ) : (
+                          <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+                            {postEntries.map(([pName, cnt]) => (
+                              <span key={pName} className="whitespace-nowrap">
+                                <span
+                                  className={
+                                    postFilter === pName ? 'font-semibold text-olive' : 'text-ink'
+                                  }
+                                >
+                                  {pName}
+                                </span>{' '}
+                                <span className="font-mono text-ink-muted">({cnt}x)</span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

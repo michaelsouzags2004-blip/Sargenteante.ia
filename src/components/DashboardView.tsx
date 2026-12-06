@@ -1,0 +1,695 @@
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardCheck,
+  UserCheck,
+  UserX,
+} from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AppData, NavSection, ScaleType } from '../types/roster';
+import {
+  addDaysISO,
+  formatDateBR,
+  formatLongDateBR,
+  formatRestDuration,
+  inferScaleType,
+  todayISO,
+} from '../utils/date';
+import {
+  compareByRisgPriority,
+  computeAllMetrics,
+  getAllRanks,
+  getPersonReadinessMode,
+} from '../utils/risgEngine';
+import { ImpedimentTagBadge } from './ImpedimentTagBadge';
+
+interface DashboardViewProps {
+  data: AppData;
+  onNavigate: (section: NavSection) => void;
+  onOpenBuilderForDate: (date: string) => void;
+  onMarkApto: (militaryId: string) => void;
+}
+
+export function DashboardView({
+  data,
+  onNavigate,
+  onOpenBuilderForDate,
+  onMarkApto,
+}: DashboardViewProps) {
+  const today = todayISO();
+  const tomorrow = addDaysISO(today, 1);
+  const [queueRankFilter, setQueueRankFilter] = useState<string>('ALL');
+
+  const allRanks = useMemo(
+    () => getAllRanks(data.config.ranks),
+    [data.config.ranks]
+  );
+
+  const tagMap = useMemo(
+    () => new Map(data.tags.map((t) => [t.id, t])),
+    [data.tags]
+  );
+
+  const activePersonnel = useMemo(
+    () => data.personnel.filter((p) => p.active),
+    [data.personnel]
+  );
+
+  const allKnownPostNames = useMemo(() => {
+    const set = new Set<string>();
+    for (const tpl of data.postTemplates) set.add(tpl.name);
+    for (const r of data.rosters) {
+      for (const p of r.posts) set.add(p.name);
+    }
+    return Array.from(set);
+  }, [data.postTemplates, data.rosters]);
+
+  const aptoList = useMemo(
+    () => activePersonnel.filter((p) => p.status === 'apto'),
+    [activePersonnel]
+  );
+
+  const inaptoList = useMemo(
+    () => activePersonnel.filter((p) => p.status === 'inapto'),
+    [activePersonnel]
+  );
+
+  // Metrics calculated relative to tomorrow (next duty to plan) or today if today isn't saved yet
+  const todayRoster = useMemo(
+    () => data.rosters.find((r) => r.date === today) || null,
+    [data.rosters, today]
+  );
+
+  const referenceDate = todayRoster ? tomorrow : today;
+  const metricsMap = useMemo(
+    () => computeAllMetrics(activePersonnel, data.rosters, referenceDate, referenceDate),
+    [activePersonnel, data.rosters, referenceDate]
+  );
+
+  const expiredImpediments = useMemo(
+    () =>
+      inaptoList.filter((p) => {
+        const m = metricsMap[p.id];
+        return m?.isReturnDatePassed;
+      }),
+    [inaptoList, metricsMap]
+  );
+
+  const buildQueue = (scaleType: ScaleType) => {
+    return aptoList
+      .filter((p) => queueRankFilter === 'ALL' || p.rank === queueRankFilter)
+      .map((person) => ({ person, metrics: metricsMap[person.id] }))
+      .filter((item) => Boolean(item.metrics))
+      .sort((a, b) => compareByRisgPriority(a, b, scaleType, data.config.ranks))
+      .slice(0, 8);
+  };
+
+  const brancaQueue = useMemo(() => buildQueue('branca'), [aptoList, queueRankFilter, metricsMap, data.config.ranks]);
+  const vermelhaQueue = useMemo(() => buildQueue('vermelha'), [aptoList, queueRankFilter, metricsMap, data.config.ranks]);
+
+  const latestRoster = data.rosters[0] || null;
+  const personMap = useMemo(() => new Map(data.personnel.map((p) => [p.id, p])), [data.personnel]);
+
+  const rankBreakdown = useMemo(() => {
+    const counts = new Map<string, { apto: number; inapto: number }>();
+    for (const p of activePersonnel) {
+      const entry = counts.get(p.rank) || { apto: 0, inapto: 0 };
+      if (p.status === 'apto') entry.apto += 1;
+      else entry.inapto += 1;
+      counts.set(p.rank, entry);
+    }
+    return allRanks
+      .filter((r) => counts.has(r.code))
+      .map((r) => ({ rank: r.code, ...counts.get(r.code)! }));
+  }, [activePersonnel, allRanks]);
+
+  const nextScaleType = inferScaleType(referenceDate, false);
+  const readinessPct =
+    activePersonnel.length > 0
+      ? Math.round((aptoList.length / activePersonnel.length) * 100)
+      : 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Contextual operational header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-line">
+        <div>
+          <p className="text-xs text-ink-muted font-mono tabular-nums">
+            {formatLongDateBR(today)} · Interstício padrão {data.config.defaultIntersticioHours}h
+          </p>
+          <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
+            Painel da Sargenteação
+          </h1>
+          <p className="text-sm text-ink-secondary mt-1">
+            Situação do efetivo da {data.config.companyName || 'Companhia'} e previsão das filas de folga.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => onOpenBuilderForDate(today)}
+            className="px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+          >
+            {todayRoster ? 'Ver Escala de Hoje' : 'Montar Escala de Hoje'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenBuilderForDate(tomorrow)}
+            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+          >
+            <CalendarCheck className="h-4 w-4" />
+            <span>Montar Escala de Amanhã</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Return date alert if any soldier's impediment period has ended */}
+      {expiredImpediments.length > 0 && (
+        <div className="bg-alerta-soft border border-alerta-line rounded-md px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="h-5 w-5 text-alerta shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-semibold text-ink">
+                Previsão de retorno vencida para {expiredImpediments.length}{' '}
+                {expiredImpediments.length === 1 ? 'militar' : 'militares'}
+              </p>
+              <p className="text-ink-secondary mt-0.5">
+                {expiredImpediments
+                  .map((p) => `${p.rank} ${p.warName} (retorno ${formatDateBR(p.returnDate)})`)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {expiredImpediments.length === 1 ? (
+              <button
+                type="button"
+                onClick={() => onMarkApto(expiredImpediments[0].id)}
+                className="px-3 py-1.5 text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
+              >
+                Retornar para Apto
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onNavigate('personnel')}
+                className="px-3 py-1.5 text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
+              >
+                Revisar no Efetivo
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Flat single-elevation KPI strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 bg-surface border border-line rounded-md divide-y lg:divide-y-0 lg:divide-x divide-line">
+        <div className="p-4 sm:p-5">
+          <p className="text-xs font-medium text-ink-muted">Efetivo Total</p>
+          <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-ink">
+            {activePersonnel.length}
+          </p>
+          <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums">
+            {readinessPct}% pronto para serviço
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <p className="text-xs font-medium text-ink-muted">Aptos ao Serviço</p>
+          <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-olive">
+            {aptoList.length}
+          </p>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Elegíveis conforme graduação e folga
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <p className="text-xs font-medium text-ink-muted">Inaptos / Impedidos</p>
+          <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-vermelha">
+            {inaptoList.length}
+          </p>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Bloqueados com etiqueta de motivo
+          </p>
+        </div>
+
+        <div className="p-4 sm:p-5">
+          <p className="text-xs font-medium text-ink-muted">Escalas Registradas</p>
+          <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-ink">
+            {data.rosters.length}
+          </p>
+          <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums">
+            {latestRoster ? `Última em ${formatDateBR(latestRoster.date)}` : 'Nenhuma salva ainda'}
+          </p>
+        </div>
+      </div>
+
+      {/* Breakdown by rank */}
+      {rankBreakdown.length > 0 && (
+        <div className="bg-surface border border-line rounded-md p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-4 mb-3">
+            <h2 className="text-sm font-display font-semibold text-ink">
+              Prontidão por Graduação
+            </h2>
+            <button
+              type="button"
+              onClick={() => onNavigate('personnel')}
+              className="text-xs font-medium text-olive hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+            >
+              <span>Gerenciar efetivo</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            {rankBreakdown.map((item) => (
+              <div
+                key={item.rank}
+                className="border border-line rounded px-3 py-2.5 bg-canvas/50"
+              >
+                <p className="text-xs font-semibold text-ink">{item.rank}</p>
+                <div className="mt-1 flex items-center gap-2 text-xs font-mono tabular-nums">
+                  <span className="text-olive font-medium">{item.apto} aptos</span>
+                  {item.inapto > 0 && (
+                    <>
+                      <span className="text-line-strong">·</span>
+                      <span className="text-vermelha font-medium">{item.inapto} imp.</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Priority queues: Escala Branca & Escala Vermelha */}
+      <div className="bg-surface border border-line rounded-md">
+        <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-display font-semibold text-ink">
+              Espelho da Fila de Folga (Mais Folgados)
+            </h2>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Referência: <span className="font-mono">{formatDateBR(referenceDate)}</span> (
+              {nextScaleType === 'vermelha' ? 'Escala Vermelha' : 'Escala Branca'}) · Apenas militares aptos
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <label htmlFor="dash-rank-filter" className="text-xs text-ink-muted whitespace-nowrap">
+              Graduação:
+            </label>
+            <select
+              id="dash-rank-filter"
+              value={queueRankFilter}
+              onChange={(e) => setQueueRankFilter(e.target.value)}
+              className="text-xs bg-surface border border-line rounded-md px-2.5 py-1.5 text-ink focus:outline-none focus:border-olive"
+            >
+              <option value="ALL">Todas as graduações</option>
+              {allRanks.map((r) => (
+                <option key={r.code} value={r.code}>
+                  {r.code} — {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-line">
+          {/* Escala Branca Queue */}
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-display font-semibold text-ink">
+                  Escala Branca
+                </span>
+                <span className="text-xs text-ink-muted">· Dias úteis</span>
+              </div>
+              <span className="text-xs font-mono text-ink-muted tabular-nums">
+                Top {brancaQueue.length} na fila
+              </span>
+            </div>
+
+            {brancaQueue.length === 0 ? (
+              <p className="text-sm text-ink-muted py-6 text-center">
+                Nenhum militar apto encontrado para este filtro.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs text-ink-muted">
+                      <th className="py-2 pr-2 font-medium w-8">#</th>
+                      <th className="py-2 pr-3 font-medium">Militar</th>
+                      <th className="py-2 pr-3 font-medium text-right">Folga Branca</th>
+                      <th className="py-2 font-medium text-right">Interstício</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {brancaQueue.map(({ person, metrics }, idx) => {
+                      const inIntersticio =
+                        metrics.minRestHours !== null &&
+                        metrics.minRestHours < data.config.defaultIntersticioHours;
+                      return (
+                        <tr key={person.id} className="hover:bg-canvas/70">
+                          <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span className="font-medium text-ink">
+                              {person.rank} {person.warName}
+                            </span>
+                            <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
+                              Nº {person.number} · {person.platoon}
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            {metrics.folgaBrancaDays === null ? (
+                              <span className="font-semibold text-olive">Nunca serviu</span>
+                            ) : (
+                              <span className="font-semibold text-ink">
+                                {metrics.folgaBrancaDays}d
+                              </span>
+                            )}
+                            {metrics.lastBrancaDate && (
+                              <span className="block text-[11px] text-ink-muted">
+                                últ. {formatDateBR(metrics.lastBrancaDate)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            {inIntersticio ? (
+                              <span className="text-alerta font-medium">
+                                Retido ({metrics.minRestHours}h)
+                              </span>
+                            ) : (
+                              <span className="text-ink-secondary">
+                                {metrics.minRestHours === null
+                                  ? 'Livre'
+                                  : formatRestDuration(metrics.minRestHours)}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Escala Vermelha Queue */}
+          <div className="p-4 sm:p-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-display font-semibold text-vermelha">
+                  Escala Vermelha
+                </span>
+                <span className="text-xs text-ink-muted">· Finais de semana e feriados</span>
+              </div>
+              <span className="text-xs font-mono text-ink-muted tabular-nums">
+                Top {vermelhaQueue.length} na fila
+              </span>
+            </div>
+
+            {vermelhaQueue.length === 0 ? (
+              <p className="text-sm text-ink-muted py-6 text-center">
+                Nenhum militar apto encontrado para este filtro.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs text-ink-muted">
+                      <th className="py-2 pr-2 font-medium w-8">#</th>
+                      <th className="py-2 pr-3 font-medium">Militar</th>
+                      <th className="py-2 pr-3 font-medium text-right">Folga Vermelha</th>
+                      <th className="py-2 font-medium text-right">Interstício</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {vermelhaQueue.map(({ person, metrics }, idx) => {
+                      const inIntersticio =
+                        metrics.minRestHours !== null &&
+                        metrics.minRestHours < data.config.defaultIntersticioHours;
+                      return (
+                        <tr key={person.id} className="hover:bg-canvas/70">
+                          <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
+                            {idx + 1}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <span className="font-medium text-ink">
+                              {person.rank} {person.warName}
+                            </span>
+                            <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
+                              Nº {person.number} · {person.platoon}
+                            </span>
+                          </td>
+                          <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            {metrics.folgaVermelhaDays === null ? (
+                              <span className="font-semibold text-vermelha">Nunca serviu</span>
+                            ) : (
+                              <span className="font-semibold text-ink">
+                                {metrics.folgaVermelhaDays}d
+                              </span>
+                            )}
+                            {metrics.lastVermelhaDate && (
+                              <span className="block text-[11px] text-ink-muted">
+                                últ. {formatDateBR(metrics.lastVermelhaDate)}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            {inIntersticio ? (
+                              <span className="text-alerta font-medium">
+                                Retido ({metrics.minRestHours}h)
+                              </span>
+                            ) : (
+                              <span className="text-ink-secondary">
+                                {metrics.minRestHours === null
+                                  ? 'Livre'
+                                  : formatRestDuration(metrics.minRestHours)}
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom 2-column split: Currently Inapto with tags + Latest Saved Roster */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* Inaptos / Impedimentos */}
+        <section className="bg-surface border border-line rounded-md flex flex-col">
+          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <UserX className="h-4 w-4 text-vermelha shrink-0" />
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Militares Inaptos para o Serviço ({inaptoList.length})
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('personnel')}
+              className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+            >
+              Ver todos
+            </button>
+          </div>
+
+          <div className="p-4 sm:p-5 flex-1">
+            {inaptoList.length === 0 ? (
+              <div className="py-8 text-center">
+                <UserCheck className="h-7 w-7 text-olive mx-auto mb-2" />
+                <p className="text-sm font-medium text-ink">Efetivo 100% pronto</p>
+                <p className="text-xs text-ink-muted mt-1">
+                  Nenhum militar está impedido para a escala no momento.
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">
+                {inaptoList.map((person) => {
+                  const tags = person.impedimentTagIds
+                    .map((id) => tagMap.get(id))
+                    .filter((t): t is NonNullable<typeof t> => Boolean(t));
+                  const m = metricsMap[person.id];
+                  const readiness = getPersonReadinessMode(person, data.tags, allKnownPostNames);
+
+                  return (
+                    <li key={person.id} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-ink">
+                            {person.rank} {person.warName}{' '}
+                            <span className="text-xs text-ink-muted font-mono tabular-nums font-normal">
+                              · Nº {person.number} · {person.platoon}
+                            </span>
+                          </p>
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                            {tags.length > 0 ? (
+                              tags.map((tag) => (
+                                <ImpedimentTagBadge key={tag.id} tag={tag} compact />
+                              ))
+                            ) : (
+                              <span className="text-xs text-vermelha">Sem etiqueta informada</span>
+                            )}
+                            {person.returnDate && (
+                              <span
+                                className={`text-xs font-mono tabular-nums ${
+                                  m?.isReturnDatePassed
+                                    ? 'text-alerta font-semibold'
+                                    : 'text-ink-muted'
+                                }`}
+                              >
+                                · Retorno {formatDateBR(person.returnDate)}
+                                {m?.isReturnDatePassed ? ' (vencido)' : ''}
+                              </span>
+                            )}
+                          </div>
+                          {readiness.mode === 'partial' && (
+                            <p className="mt-1 text-[11px] text-ink-secondary">
+                              <span className="text-olive font-medium">
+                                Apto: {readiness.allowedPosts.join(', ')}
+                              </span>
+                              {readiness.blockedPosts.length > 0 && (
+                                <>
+                                  {' · '}
+                                  <span className="text-vermelha">
+                                    Inapto: {readiness.blockedPosts.join(', ')}
+                                  </span>
+                                </>
+                              )}
+                            </p>
+                          )}
+                          {person.impedimentNote && (
+                            <p className="mt-1 text-xs text-ink-secondary">
+                              {person.impedimentNote}
+                            </p>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onMarkApto(person.id)}
+                          className="px-2.5 py-1 text-xs font-medium border border-line rounded text-ink-secondary hover:text-olive hover:border-olive transition-colors whitespace-nowrap shrink-0"
+                        >
+                          Tornar Apto
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {/* Latest Confirmed Roster */}
+        <section className="bg-surface border border-line rounded-md flex flex-col">
+          <div className="px-4 sm:px-5 py-4 border-b border-line flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <ClipboardCheck className="h-4 w-4 text-olive shrink-0" />
+              <h2 className="text-sm font-display font-semibold text-ink">
+                Última Escala Confirmada
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('history')}
+              className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+            >
+              Histórico completo
+            </button>
+          </div>
+
+          <div className="p-4 sm:p-5 flex-1">
+            {!latestRoster ? (
+              <div className="py-8 text-center">
+                <CheckCircle2 className="h-7 w-7 text-ink-muted mx-auto mb-2" />
+                <p className="text-sm font-medium text-ink">Nenhuma escala registrada</p>
+                <p className="text-xs text-ink-muted mt-1">
+                  Monte e confirme a primeira escala diária para iniciar o controle de folgas.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => onOpenBuilderForDate(today)}
+                  className="mt-4 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors"
+                >
+                  Montar Primeira Escala
+                </button>
+              </div>
+            ) : (
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
+                  <div>
+                    <p className="text-sm font-semibold text-ink font-mono tabular-nums">
+                      {formatDateBR(latestRoster.date)}
+                    </p>
+                    <p className="text-xs text-ink-secondary mt-0.5">
+                      <span
+                        className={
+                          latestRoster.scaleType === 'vermelha'
+                            ? 'text-vermelha font-semibold'
+                            : 'text-ink font-medium'
+                        }
+                      >
+                        {latestRoster.scaleType === 'vermelha'
+                          ? 'Escala Vermelha'
+                          : 'Escala Branca'}
+                      </span>
+                      {' · '}Interstício {latestRoster.intersticioHours}h
+                      {latestRoster.isHoliday && latestRoster.holidayName
+                        ? ` · ${latestRoster.holidayName}`
+                        : ''}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onOpenBuilderForDate(latestRoster.date)}
+                    className="px-2.5 py-1 text-xs font-medium border border-line rounded text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
+                  >
+                    Abrir / Editar
+                  </button>
+                </div>
+
+                <div className="mt-3 space-y-2.5">
+                  {latestRoster.posts.map((post) => {
+                    const assignedNames = post.slots
+                      .map((s) => (s.militaryId ? personMap.get(s.militaryId) : null))
+                      .filter((p): p is NonNullable<typeof p> => Boolean(p))
+                      .map((p) => `${p.rank} ${p.warName}`);
+
+                    return (
+                      <div
+                        key={post.id}
+                        className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs py-1.5 border-b border-line/60 last:border-b-0"
+                      >
+                        <span className="font-semibold text-ink shrink-0">{post.name}</span>
+                        <span className="text-ink-secondary sm:text-right">
+                          {assignedNames.length > 0
+                            ? assignedNames.join(', ')
+                            : 'Sem militar escalado'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,1658 @@
+{
+  "versao": "1.0",
+  "dataExportacao": "2026-11-29T20:29:20.219Z",
+  "diarios": [
+    {
+      "dataEscala": "2026-10-08",
+      "tipoEscala": "Branca",
+      "status": "Efetivada",
+      "observacoes": "",
+      "postoEscalacoes": [
+        {
+          "idEscala": "esc-2026-10-08-1791663284986",
+          "dataEscala": "2026-10-08",
+          "funcao": "CB DIA SU",
+          "militarEscaladoId": "9043"
+        },
+        {
+          "idEscala": "esc-2026-10-08-1791663291460-210",
+          "dataEscala": "2026-10-08",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "2200"
+        },
+        {
+          "idEscala": "esc-2026-10-08-1791663297674-105",
+          "dataEscala": "2026-10-08",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "2203"
+        },
+        {
+          "idEscala": "esc-2026-10-08-1791663296349-423",
+          "dataEscala": "2026-10-08",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9050"
+        }
+      ],
+      "atualizadoEm": "2026-10-10T20:15:43.053Z"
+    },
+    {
+      "dataEscala": "2026-10-09",
+      "tipoEscala": "Branca",
+      "status": "Efetivada",
+      "observacoes": "",
+      "postoEscalacoes": [
+        {
+          "idEscala": "esc-2026-10-09-1791662991097",
+          "dataEscala": "2026-10-09",
+          "funcao": "CB DIA SU",
+          "militarEscaladoId": "9752"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663008824-262",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9252"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663015674-928",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9674"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663017589-170",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9473"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663051313-609",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9096"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663057355-409",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9491"
+        },
+        {
+          "idEscala": "esc-2026-10-09-1791663058938-885",
+          "dataEscala": "2026-10-09",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9277"
+        }
+      ],
+      "atualizadoEm": "2026-10-10T20:11:48.209Z"
+    },
+    {
+      "dataEscala": "2026-10-11",
+      "tipoEscala": "Vermelha",
+      "status": "Rascunho",
+      "observacoes": "ADITAMENTO Nr 217/26 ao Boletim Interno - 3ª Cia Águia Guerreira.",
+      "postoEscalacoes": [
+        {
+          "idEscala": "esc-2026-10-11-1791662445539",
+          "dataEscala": "2026-10-11",
+          "funcao": "CB DIA SEF",
+          "militarEscaladoId": "9402"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662451627",
+          "dataEscala": "2026-10-11",
+          "funcao": "CB DIA 3º CP II",
+          "militarEscaladoId": "9119"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662452847",
+          "dataEscala": "2026-10-11",
+          "funcao": "CB DIA SU",
+          "militarEscaladoId": "9214"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662467815-393",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "8284"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662474627-488",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "8424"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662473600-924",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9280"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662478443-647",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9043"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662484349-185",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9734"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662485342-489",
+          "dataEscala": "2026-10-11",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "2200"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662488542-925",
+          "dataEscala": "2026-10-11",
+          "funcao": "PERMANÊNCIA LARANJEIRAS",
+          "militarEscaladoId": "9852"
+        },
+        {
+          "idEscala": "esc-2026-10-11-1791662494708-31",
+          "dataEscala": "2026-10-11",
+          "funcao": "PERMANÊNCIA LARANJEIRAS",
+          "militarEscaladoId": "9901"
+        }
+      ],
+      "atualizadoEm": "2026-10-10T20:04:13.756Z"
+    },
+    {
+      "dataEscala": "2026-10-10",
+      "tipoEscala": "Vermelha",
+      "status": "Efetivada",
+      "observacoes": "",
+      "postoEscalacoes": [
+        {
+          "idEscala": "esc-2026-10-10-1",
+          "dataEscala": "2026-10-10",
+          "funcao": "CB DIA SU",
+          "militarEscaladoId": "2101"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661901302-746",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9050"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661910202-585",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "8580"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661909140-19",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES SU",
+          "militarEscaladoId": "9222"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661925409-568",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9367"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661931323-363",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9754"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661930215-878",
+          "dataEscala": "2026-10-10",
+          "funcao": "PLANTÕES 3º CP II",
+          "militarEscaladoId": "9186"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661962405-396",
+          "dataEscala": "2026-10-10",
+          "funcao": "PERMANÊNCIA LARANJEIRAS",
+          "militarEscaladoId": "9154"
+        },
+        {
+          "idEscala": "esc-2026-10-10-1791661966958-938",
+          "dataEscala": "2026-10-10",
+          "funcao": "PERMANÊNCIA LARANJEIRAS",
+          "militarEscaladoId": "9355"
+        }
+      ],
+      "atualizadoEm": "2026-10-10T21:30:44.802Z"
+    }
+  ],
+  "efetivo": [
+    {
+      "numero": "2101",
+      "nomeDeGuerra": "SHAJAC",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "2200",
+      "nomeDeGuerra": "FOUDA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "CNA",
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 1,
+      "totalVermelha": 1,
+      "totalGeral": 2
+    },
+    {
+      "numero": "2203",
+      "nomeDeGuerra": "QUIVE",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-08",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "2207",
+      "nomeDeGuerra": "IITA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "CNA",
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "8284",
+      "nomeDeGuerra": "GARCIA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "8331",
+      "nomeDeGuerra": "MIKAEL",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "8424",
+      "nomeDeGuerra": "LAURENTINO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "8443",
+      "nomeDeGuerra": "FRAGA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "8580",
+      "nomeDeGuerra": "GATTINI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "8648",
+      "nomeDeGuerra": "MARINHO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "8689",
+      "nomeDeGuerra": "BOÉZZIO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9013",
+      "nomeDeGuerra": "SANT'ANA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9024",
+      "nomeDeGuerra": "CASTRO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9043",
+      "nomeDeGuerra": "RAFAEL ARAUJO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 1,
+      "totalVermelha": 1,
+      "totalGeral": 2
+    },
+    {
+      "numero": "9050",
+      "nomeDeGuerra": "GUSTAVO GUILHERME",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 1,
+      "totalVermelha": 1,
+      "totalGeral": 2
+    },
+    {
+      "numero": "9079",
+      "nomeDeGuerra": "RUIZ",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9096",
+      "nomeDeGuerra": "FONSECA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9118",
+      "nomeDeGuerra": "FUCHS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9119",
+      "nomeDeGuerra": "FUCHS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9129",
+      "nomeDeGuerra": "MEDEIROS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC",
+        "TURMA CMD"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9135",
+      "nomeDeGuerra": "GONZALEZ",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9147",
+      "nomeDeGuerra": "M.ANHALT",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9154",
+      "nomeDeGuerra": "N. MAGALHAES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9184",
+      "nomeDeGuerra": "GUILHERME FREITAS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9186",
+      "nomeDeGuerra": "WERNER",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9189",
+      "nomeDeGuerra": "FERREIRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9214",
+      "nomeDeGuerra": "NEVES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9216",
+      "nomeDeGuerra": "FARANI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9222",
+      "nomeDeGuerra": "FATURI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9229",
+      "nomeDeGuerra": "AMORIM",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC",
+        "BAIXADO"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9231",
+      "nomeDeGuerra": "ZANCANARO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9250",
+      "nomeDeGuerra": "DEDIEMES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9252",
+      "nomeDeGuerra": "AZEVEDO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9268",
+      "nomeDeGuerra": "DUTRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9277",
+      "nomeDeGuerra": "F.PEDRINI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9280",
+      "nomeDeGuerra": "LASCH",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9283",
+      "nomeDeGuerra": "LÓ",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9289",
+      "nomeDeGuerra": "PIRES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9290",
+      "nomeDeGuerra": "MENEGHETTI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9293",
+      "nomeDeGuerra": "MACEDO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9306",
+      "nomeDeGuerra": "JORGE DIAS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9307",
+      "nomeDeGuerra": "WOLFSTEIN TRUPPEL",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9321",
+      "nomeDeGuerra": "REOLON",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9355",
+      "nomeDeGuerra": "CERQUEIRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9367",
+      "nomeDeGuerra": "CAPITULINO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9384",
+      "nomeDeGuerra": "RAISON",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9384B",
+      "nomeDeGuerra": "VINÍCIUS CUNHA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9391",
+      "nomeDeGuerra": "BRUM",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9402",
+      "nomeDeGuerra": "M FARIAS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9438",
+      "nomeDeGuerra": "DÓREA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9473",
+      "nomeDeGuerra": "CAVALCANTE",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9482",
+      "nomeDeGuerra": "CAIQUE ABREU",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9484",
+      "nomeDeGuerra": "ANTÔNIO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9491",
+      "nomeDeGuerra": "SOUZA GOMES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9500",
+      "nomeDeGuerra": "SOLANO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9519",
+      "nomeDeGuerra": "VIDAL",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9539",
+      "nomeDeGuerra": "VICTOR HUGO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9541",
+      "nomeDeGuerra": "BULZING",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9551",
+      "nomeDeGuerra": "ARTHUR ANDRADE",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9571",
+      "nomeDeGuerra": "DURLO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9572",
+      "nomeDeGuerra": "CAIO HENRIQUE",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9588",
+      "nomeDeGuerra": "XIMENES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9591",
+      "nomeDeGuerra": "LEVI ALVES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9592",
+      "nomeDeGuerra": "MOACIR",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9594",
+      "nomeDeGuerra": "NAPOLEAO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9596",
+      "nomeDeGuerra": "MOISÉS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9633",
+      "nomeDeGuerra": "JOAO VICTOR",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9652",
+      "nomeDeGuerra": "MIGUEL OLIVEIRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC",
+        "BAIXADO"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9673",
+      "nomeDeGuerra": "GARAROBA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC",
+        "BAIXADO"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9674",
+      "nomeDeGuerra": "RYAN",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9694",
+      "nomeDeGuerra": "RABELO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9734",
+      "nomeDeGuerra": "DE DEUS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9746",
+      "nomeDeGuerra": "NOGUEIRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9748",
+      "nomeDeGuerra": "CABRAL",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9752",
+      "nomeDeGuerra": "MARQUES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-09",
+      "totalBranca": 1,
+      "totalVermelha": 0,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9754",
+      "nomeDeGuerra": "ROBERTH ELIAS",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-10",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9764",
+      "nomeDeGuerra": "ABREU",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9766",
+      "nomeDeGuerra": "SANTIAGO",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9773",
+      "nomeDeGuerra": "PATRICK OLIVEIRA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG MASC",
+        "TURMA CMD"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9789",
+      "nomeDeGuerra": "SUZUKI",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9797",
+      "nomeDeGuerra": "BEATRIZ MENEZES",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM",
+        "TURMA CMD"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9820",
+      "nomeDeGuerra": "YASMIN",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM",
+        "LE"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9848",
+      "nomeDeGuerra": "GOULART",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    },
+    {
+      "numero": "9852",
+      "nomeDeGuerra": "ESTER ALFAIA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9901",
+      "nomeDeGuerra": "JULIANA",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM"
+      ],
+      "ativo": true,
+      "ultimoServico": "2026-10-11",
+      "totalBranca": 0,
+      "totalVermelha": 1,
+      "totalGeral": 1
+    },
+    {
+      "numero": "9902",
+      "nomeDeGuerra": "NADINE",
+      "postoGraduacao": "Cadete",
+      "armaQuadroServico": "C BAS",
+      "ano": "1º",
+      "etiquetasAtuais": [
+        "SEG FEM"
+      ],
+      "ativo": true,
+      "ultimoServico": null,
+      "totalBranca": 0,
+      "totalVermelha": 0,
+      "totalGeral": 0
+    }
+  ],
+  "regras": [
+    {
+      "nomeEtiqueta": "BAIXADO",
+      "descricao": "Baixa médica hospitalar ou domiciliar; inapto temporário total.",
+      "corBadge": "bg-rose-500/15 text-rose-400 border-rose-500/30",
+      "bloqueiaTodas": true,
+      "bloqueiaFuncoes": {}
+    },
+    {
+      "nomeEtiqueta": "DISPENSA MÉDICA",
+      "descricao": "Atestado médico com dispensa de esforço físico e formaturas.",
+      "corBadge": "bg-amber-500/15 text-amber-400 border-amber-500/30",
+      "bloqueiaTodas": false,
+      "bloqueiaFuncoes": {
+        "Sentinela 1 (Portão das Armas)": true,
+        "Sentinela 2 (Reserva de Armas)": true,
+        "Sentinela 3 (Pátio de Viaturas)": true,
+        "Comandante da Guarda": true,
+        "Cabo da Guarda": true,
+        "Plantão da Companhia": true
+      }
+    },
+    {
+      "nomeEtiqueta": "LE",
+      "descricao": "Afastamento total.",
+      "corBadge": "bg-blue-500/15 text-blue-400 border-blue-500/30",
+      "bloqueiaTodas": true,
+      "bloqueiaFuncoes": {}
+    },
+    {
+      "nomeEtiqueta": "RESTRIÇÃO B1 (SEM ESFORÇO)",
+      "descricao": "Apto apenas para serviços burocráticos ou sentados (sem porte de fuzil ou marcha).",
+      "corBadge": "bg-orange-500/15 text-orange-400 border-orange-500/30",
+      "bloqueiaTodas": false,
+      "bloqueiaFuncoes": {
+        "Sentinela 1 (Portão das Armas)": true,
+        "Sentinela 2 (Reserva de Armas)": true,
+        "Sentinela 3 (Pátio de Viaturas)": true,
+        "Comandante da Guarda": true,
+        "Cabo da Guarda": true
+      }
+    },
+    {
+      "nomeEtiqueta": "TURMA CMD",
+      "descricao": "Turma de comando da cia/pelotões",
+      "corBadge": "bg-teal-500/20 text-teal-400 border-teal-500/40",
+      "bloqueiaTodas": true,
+      "bloqueiaFuncoes": {}
+    },
+    {
+      "nomeEtiqueta": "CURSO",
+      "descricao": "Matriculado em estágio técnico ou curso de especialização militar.",
+      "corBadge": "bg-cyan-500/15 text-cyan-400 border-cyan-500/30",
+      "bloqueiaTodas": true,
+      "bloqueiaFuncoes": {}
+    },
+    {
+      "nomeEtiqueta": "SEG FEM",
+      "descricao": "Cadetes do sexo feminino",
+      "corBadge": "bg-pink-500/20 text-pink-400 border-pink-500/40",
+      "bloqueiaTodas": false,
+      "bloqueiaFuncoes": {
+        "CB DIA SEF": true,
+        "CB DIA 3º CP II": true,
+        "CB DIA SU": true,
+        "PLANTÕES SU": true,
+        "PLANTÕES 3º CP II": true,
+        "PLANTÕES 2⁰ CP I": true,
+        "PERMANÊNCIA LARANJEIRAS": true
+      }
+    },
+    {
+      "nomeEtiqueta": "SEG MASC",
+      "descricao": "Cadetes do sexo masculino",
+      "corBadge": "bg-lime-500/20 text-lime-400 border-lime-500/40",
+      "bloqueiaTodas": false,
+      "bloqueiaFuncoes": {
+        "PERMANÊNCIA LARANJEIRA FEM": true,
+        "PERMANÊNCIA ALA FEM": true,
+        "CB DIA 3º CP II": false
+      }
+    },
+    {
+      "nomeEtiqueta": "CNA",
+      "descricao": "Cadete de nações amigas",
+      "corBadge": "bg-slate-700/30 text-slate-300 border-slate-600",
+      "bloqueiaTodas": false,
+      "bloqueiaFuncoes": {
+        "CB DIA SEF": true,
+        "CB DIA 3º CP II": true,
+        "CB DIA SU": true,
+        "PERMANÊNCIA LARANJEIRA FEM": true,
+        "PERMANÊNCIA ALA FEM": true
+      }
+    }
+  ],
+  "graduacoes": [
+    "Cadete"
+  ],
+  "postosDisponiveis": [
+    "SGT DIA SU",
+    "CB DIA SEF",
+    "CB DIA 3º CP II",
+    "CB DIA SU",
+    "PLANTÕES SU",
+    "PLANTÕES 3º CP II",
+    "PERMANÊNCIA LARANJEIRA FEM",
+    "PERMANÊNCIA ALA FEM",
+    "PLANTÕES 2⁰ CP I",
+    "PERMANÊNCIA LARANJEIRAS"
+  ],
+  "configBoletim": {
+    "ministerio": "MINISTÉRIO DA DEFESA",
+    "exercito": "EXÉRCITO BRASILEIRO",
+    "unidade": "ACADEMIA MILITAR DAS AGULHAS NEGRAS",
+    "subunidadeHistorica": "(Academia Real Militar/1811)",
+    "curso": "Curso Básico",
+    "companhia": "3ª Companhia – Águia Guerreira",
+    "nrAditamento": "217",
+    "anoAditamento": "26",
+    "tituloParte1": "1ª PARTE – SERVIÇOS DIÁRIOS",
+    "textoSegundaParte": "- Sem alteração",
+    "textoTerceiraParte": "- Sem alteração",
+    "textoQuartaParte": "-Sem alteração",
+    "localQuartel": "Quartel em Agulhas Negras, RJ,",
+    "nomeComandante": "Rodrigo Ayres Chaves",
+    "postoComandante": "Cap",
+    "funcaoComandante": "Cmt 3ª Cia C Bas"
+  }
+}

@@ -1,0 +1,895 @@
+import {
+  Download,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+} from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import {
+  AppData,
+  CompanyConfig,
+  DEFAULT_RANKS,
+  ImpedimentTag,
+  PostTemplate,
+  TagScope,
+  TagTone,
+} from '../types/roster';
+import { todayISO } from '../utils/date';
+import { getAllRanks } from '../utils/risgEngine';
+import { ImpedimentTagBadge } from './ImpedimentTagBadge';
+
+interface SettingsViewProps {
+  data: AppData;
+  onUpdateConfig: (partial: Partial<CompanyConfig>) => void;
+  onUpsertPostTemplate: (tpl: PostTemplate) => void;
+  onDeletePostTemplate: (id: string) => void;
+  onUpsertTag: (tag: ImpedimentTag) => void;
+  onDeleteTag: (id: string) => void;
+  onImportJson: (raw: string) => { ok: boolean; error?: string };
+  onResetToEmpty: () => void;
+  onResetToDemo: () => void;
+  onNotify: (message: string, tone?: 'success' | 'warning') => void;
+}
+
+export function SettingsView({
+  data,
+  onUpdateConfig,
+  onUpsertPostTemplate,
+  onDeletePostTemplate,
+  onUpsertTag,
+  onDeleteTag,
+  onImportJson,
+  onResetToEmpty,
+  onResetToDemo,
+  onNotify,
+}: SettingsViewProps) {
+  // Company Config Form
+  const [companyName, setCompanyName] = useState(data.config.companyName);
+  const [unitName, setUnitName] = useState(data.config.unitName);
+  const [defaultIntersticio, setDefaultIntersticio] = useState(data.config.defaultIntersticioHours);
+
+  // Custom Rank Form
+  const [newRankCode, setNewRankCode] = useState('');
+  const [newRankLabel, setNewRankLabel] = useState('');
+
+  // Post Template Form
+  const [editingTplId, setEditingTplId] = useState<string | null>(null);
+  const [tplName, setTplName] = useState('');
+  const [tplRanks, setTplRanks] = useState<string[]>(() =>
+    data.config.ranks.length > 0 ? [data.config.ranks[0].code] : ['Cad 1º']
+  );
+  const [tplBranca, setTplBranca] = useState(1);
+  const [tplVermelha, setTplVermelha] = useState(1);
+
+  // Impediment Tag Form (create + edit)
+  const [editingTagId, setEditingTagId] = useState<string | null>(null);
+  const [tagLabel, setTagLabel] = useState('');
+  const [tagTone, setTagTone] = useState<TagTone>('crimson');
+  const [tagScope, setTagScope] = useState<TagScope>('all_blocked');
+  const [tagBlockedPosts, setTagBlockedPosts] = useState<string[]>([]);
+
+  // Danger zone inline confirmations
+  const [confirmResetMode, setConfirmResetMode] = useState<'empty' | 'demo' | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const allRanks = useMemo(
+    () => getAllRanks(data.config.ranks),
+    [data.config.ranks]
+  );
+
+  // All known service post names (templates + any posts used in saved rosters)
+  const allKnownPostNames = useMemo(() => {
+    const set = new Set<string>();
+    for (const tpl of data.postTemplates) set.add(tpl.name);
+    for (const r of data.rosters) {
+      for (const p of r.posts) set.add(p.name);
+    }
+    return Array.from(set);
+  }, [data.postTemplates, data.rosters]);
+
+  const handleSaveConfig = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateConfig({
+      companyName: companyName.trim(),
+      unitName: unitName.trim(),
+      defaultIntersticioHours: Math.max(0, Number(defaultIntersticio) || 0),
+    });
+    onNotify('Configurações da Subunidade salvas.');
+  };
+
+  const handleAddRank = (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = newRankCode.trim();
+    const label = newRankLabel.trim() || code;
+    if (!code) return;
+    if (allRanks.some((r) => r.code.toLowerCase() === code.toLowerCase())) {
+      onNotify('Esta graduação já existe na lista.', 'warning');
+      return;
+    }
+    const maxOrder = allRanks.reduce((max, r) => Math.max(max, r.order), 0);
+    onUpdateConfig({
+      ranks: [...allRanks, { code, label, order: maxOrder + 1 }],
+    });
+    setNewRankCode('');
+    setNewRankLabel('');
+    onNotify(`Graduação "${code}" adicionada.`);
+  };
+
+  const handleRemoveRank = (code: string) => {
+    if (allRanks.length <= 1) {
+      onNotify('Mantenha pelo menos uma graduação cadastrada.', 'warning');
+      return;
+    }
+    onUpdateConfig({
+      ranks: allRanks.filter((r) => r.code !== code),
+    });
+    onNotify(`Graduação "${code}" excluída.`);
+  };
+
+  const handleRestoreDefaultRanks = () => {
+    onUpdateConfig({
+      ranks: DEFAULT_RANKS.map((r) => ({ ...r })),
+    });
+    onNotify('Graduações padrão restauradas.');
+  };
+
+  const startEditTemplate = (tpl: PostTemplate) => {
+    setEditingTplId(tpl.id);
+    setTplName(tpl.name);
+    setTplRanks([...tpl.allowedRanks]);
+    setTplBranca(tpl.defaultBrancaSlots);
+    setTplVermelha(tpl.defaultVermelhaSlots);
+  };
+
+  const resetTemplateForm = () => {
+    setEditingTplId(null);
+    setTplName('');
+    setTplRanks(allRanks.length > 0 ? [allRanks[0].code] : ['Cad 1º']);
+    setTplBranca(1);
+    setTplVermelha(1);
+  };
+
+  const handleSubmitTemplate = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = tplName.trim();
+    if (!name || tplRanks.length === 0) return;
+
+    onUpsertPostTemplate({
+      id: editingTplId || `post-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      allowedRanks: tplRanks,
+      defaultBrancaSlots: Math.max(0, tplBranca),
+      defaultVermelhaSlots: Math.max(0, tplVermelha),
+    });
+    onNotify(editingTplId ? `Posto "${name}" atualizado.` : `Modelo de posto "${name}" criado.`);
+    resetTemplateForm();
+  };
+
+  const startEditTag = (tag: ImpedimentTag) => {
+    setEditingTagId(tag.id);
+    setTagLabel(tag.label);
+    setTagTone(tag.tone);
+    setTagScope(tag.scope || 'all_blocked');
+    setTagBlockedPosts(tag.blockedPostNames ? [...tag.blockedPostNames] : []);
+  };
+
+  const resetTagForm = () => {
+    setEditingTagId(null);
+    setTagLabel('');
+    setTagTone('crimson');
+    setTagScope('all_blocked');
+    setTagBlockedPosts([]);
+  };
+
+  const setPostStatusOnTag = (postName: string, status: 'apto' | 'inapto') => {
+    setTagBlockedPosts((prev) => {
+      const exists = prev.includes(postName);
+      if (status === 'inapto') {
+        return exists ? prev : [...prev, postName];
+      }
+      return prev.filter((name) => name !== postName);
+    });
+  };
+
+  const handleSubmitTag = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = tagLabel.trim();
+    if (!label) return;
+    const existing = editingTagId ? data.tags.find((t) => t.id === editingTagId) : undefined;
+    onUpsertTag({
+      id: editingTagId || `tag-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`,
+      label,
+      description: existing?.description,
+      tone: tagTone,
+      isDefault: existing?.isDefault,
+      scope: tagScope,
+      blockedPostNames: tagScope === 'custom_posts' ? tagBlockedPosts : undefined,
+    });
+    onNotify(editingTagId ? `Etiqueta "${label}" atualizada.` : `Etiqueta "${label}" adicionada.`);
+    resetTagForm();
+  };
+
+  const handleExportJson = () => {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sargenteacao-backup-${todayISO()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('Backup JSON baixado com sucesso.');
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      const res = onImportJson(content);
+      if (res.ok) {
+        onNotify('Backup restaurado com sucesso.');
+      } else {
+        onNotify(res.error || 'Erro ao importar arquivo.', 'warning');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="pb-5 border-b border-line">
+        <p className="text-xs text-ink-muted font-mono tabular-nums">
+          Armazenamento 100% local · {data.postTemplates.length} postos padrão · {data.tags.length} etiquetas
+        </p>
+        <h1 className="text-2xl font-display font-bold tracking-tight text-ink mt-1">
+          Postos, Etiquetas e Dados Locais
+        </h1>
+        <p className="text-sm text-ink-secondary mt-1">
+          Crie ou edite os modelos de postos da sua companhia, gerencie todas as etiquetas de impedimento, graduações e faça backup dos dados locais.
+        </p>
+      </div>
+
+      {/* Section 1: Post Templates */}
+      <section className="bg-surface border border-line rounded-md overflow-hidden">
+        <div className="px-5 py-4 border-b border-line">
+          <h2 className="text-base font-display font-semibold text-ink">
+            Modelos de Postos de Serviço
+          </h2>
+          <p className="text-xs text-ink-secondary mt-0.5">
+            Clique no ícone de lápis em qualquer posto já criado para editar nome, graduações e vagas padrão (Branca e Vermelha).
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-line">
+          {/* Existing Post Templates */}
+          <div className="lg:col-span-7 divide-y divide-line">
+            {data.postTemplates.length === 0 ? (
+              <p className="p-6 text-xs text-ink-muted text-center">
+                Nenhum posto padrão cadastrado. Crie um posto no formulário ao lado.
+              </p>
+            ) : (
+              data.postTemplates.map((tpl) => {
+                const isSelected = editingTplId === tpl.id;
+                return (
+                  <div
+                    key={tpl.id}
+                    className={`px-5 py-3.5 flex items-center justify-between gap-3 transition-colors ${
+                      isSelected ? 'bg-olive-soft/70' : 'hover:bg-canvas/60'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-ink">
+                        {tpl.name}
+                        {isSelected && (
+                          <span className="ml-2 text-xs font-medium text-olive">· Editando</span>
+                        )}
+                      </p>
+                      <p className="text-xs text-ink-secondary mt-0.5">
+                        Graduações: <strong className="text-ink">{tpl.allowedRanks.join(', ')}</strong>
+                      </p>
+                      <p className="text-xs font-mono tabular-nums text-ink-muted mt-0.5">
+                        Padrão Branca: {tpl.defaultBrancaSlots} vaga(s) · Padrão Vermelha:{' '}
+                        {tpl.defaultVermelhaSlots} vaga(s)
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditTemplate(tpl)}
+                        title={`Editar posto ${tpl.name}`}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
+                        aria-label={`Editar ${tpl.name}`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingTplId === tpl.id) resetTemplateForm();
+                          onDeletePostTemplate(tpl.id);
+                          onNotify(`Posto "${tpl.name}" removido dos modelos.`);
+                        }}
+                        title={`Excluir posto ${tpl.name}`}
+                        className="p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
+                        aria-label={`Excluir ${tpl.name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Add / Edit Post Template Form */}
+          <form onSubmit={handleSubmitTemplate} className="lg:col-span-5 p-5 space-y-4 bg-canvas/35">
+            <h3 className="text-sm font-display font-semibold text-ink">
+              {editingTplId ? 'Editar Modelo de Posto' : 'Novo Modelo de Posto'}
+            </h3>
+
+            <div>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">
+                Nome do Posto *
+              </label>
+              <input
+                type="text"
+                required
+                value={tplName}
+                onChange={(e) => setTplName(e.target.value)}
+                placeholder="Ex.: Cabo de Dia, Plantão da Companhia"
+                className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-ink-secondary mb-1.5">
+                Graduações elegíveis *
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {allRanks.map((r) => {
+                  const active = tplRanks.includes(r.code);
+                  return (
+                    <button
+                      key={r.code}
+                      type="button"
+                      onClick={() =>
+                        setTplRanks((prev) =>
+                          prev.includes(r.code)
+                            ? prev.length > 1
+                              ? prev.filter((x) => x !== r.code)
+                              : prev
+                            : [...prev, r.code]
+                        )
+                      }
+                      className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                        active
+                          ? 'bg-olive text-white border-olive'
+                          : 'bg-surface text-ink-secondary border-line hover:text-ink'
+                      }`}
+                    >
+                      {r.code}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Vagas Escala Branca
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={tplBranca}
+                  onChange={(e) => setTplBranca(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Vagas Escala Vermelha
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={30}
+                  value={tplVermelha}
+                  onChange={(e) => setTplVermelha(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              {editingTplId && (
+                <button
+                  type="button"
+                  onClick={resetTemplateForm}
+                  className="px-3 py-2 text-xs font-medium border border-line rounded-md text-ink-secondary hover:text-ink bg-surface"
+                >
+                  Cancelar
+                </button>
+              )}
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
+              >
+                {editingTplId ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                <span>{editingTplId ? 'Atualizar Posto' : 'Salvar Modelo'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      {/* Section 2: Impediment Tags & Custom Ranks */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* Impediment Tags (full edit + per-service Apto/Inapto rules + delete for ALL tags) */}
+        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h2 className="text-base font-display font-semibold text-ink">
+              Etiquetas de Impedimento
+            </h2>
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Edite qualquer etiqueta para definir se ela bloqueia todos os serviços ou apenas postos específicos (Apto / Inapto por serviço).
+            </p>
+
+            <div className="mt-4 divide-y divide-line border border-line rounded-md">
+              {data.tags.map((tag) => {
+                const isEditing = editingTagId === tag.id;
+                const isCustomScope = tag.scope === 'custom_posts';
+                const blockedList = tag.blockedPostNames || [];
+                const allowedList = allKnownPostNames.filter((p) => !blockedList.includes(p));
+
+                return (
+                  <div
+                    key={tag.id}
+                    className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                      isEditing ? 'bg-olive-soft/60' : 'hover:bg-canvas/50'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ImpedimentTagBadge tag={tag} />
+                        {isEditing && (
+                          <span className="text-[11px] font-medium text-olive">· Editando</span>
+                        )}
+                      </div>
+                      {tag.description && (
+                        <p className="text-[11px] text-ink-muted mt-1">{tag.description}</p>
+                      )}
+                      <p className="text-[11px] text-ink-secondary mt-1">
+                        {!isCustomScope ? (
+                          <span>Inapto em todos os serviços</span>
+                        ) : (
+                          <>
+                            <span className="text-vermelha font-medium">
+                              Inapto: {blockedList.length > 0 ? blockedList.join(', ') : 'Nenhum'}
+                            </span>
+                            {allowedList.length > 0 && (
+                              <>
+                                <span className="mx-1.5 text-line-strong">·</span>
+                                <span className="text-olive font-medium">
+                                  Apto: {allowedList.join(', ')}
+                                </span>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => startEditTag(tag)}
+                        title={`Editar etiqueta ${tag.label}`}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
+                        aria-label={`Editar etiqueta ${tag.label}`}
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingTagId === tag.id) resetTagForm();
+                          onDeleteTag(tag.id);
+                          onNotify(`Etiqueta "${tag.label}" removida.`);
+                        }}
+                        title={`Excluir etiqueta ${tag.label}`}
+                        className="p-1.5 text-ink-muted hover:text-vermelha transition-colors"
+                        aria-label={`Remover etiqueta ${tag.label}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <form onSubmit={handleSubmitTag} className="pt-4 border-t border-line space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-ink">
+                {editingTagId ? 'Editar etiqueta selecionada' : 'Adicionar nova etiqueta'}
+              </p>
+              {editingTagId && (
+                <button
+                  type="button"
+                  onClick={resetTagForm}
+                  className="text-xs text-ink-muted hover:text-ink"
+                >
+                  Cancelar edição
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                required
+                value={tagLabel}
+                onChange={(e) => setTagLabel(e.target.value)}
+                placeholder="Ex.: Restrição Física, Sem Armamento, Baixado..."
+                className="flex-1 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+              <select
+                value={tagTone}
+                onChange={(e) => setTagTone(e.target.value as TagTone)}
+                className="px-2.5 py-2 text-xs border border-line rounded-md bg-surface text-ink"
+              >
+                <option value="crimson">Vermelho</option>
+                <option value="amber">Âmbar</option>
+                <option value="olive">Verde-oliva</option>
+                <option value="pink">Rosa</option>
+                <option value="teal">Verde-água</option>
+                <option value="indigo">Azul</option>
+                <option value="slate">Cinza</option>
+              </select>
+            </div>
+
+            {/* Scope selector: All blocked vs Per-Service Apto/Inapto */}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-ink-secondary">
+                Regra para serviços desta etiqueta:
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-1 bg-surface-muted rounded-md border border-line">
+                <button
+                  type="button"
+                  onClick={() => setTagScope('all_blocked')}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
+                    tagScope === 'all_blocked'
+                      ? 'bg-surface text-ink shadow-xs border border-line'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  Inapto em todos os serviços
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTagScope('custom_posts')}
+                  className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
+                    tagScope === 'custom_posts'
+                      ? 'bg-surface text-ink shadow-xs border border-line'
+                      : 'text-ink-secondary hover:text-ink'
+                  }`}
+                >
+                  Escolher por serviço (Apto / Inapto)
+                </button>
+              </div>
+
+              {tagScope === 'custom_posts' && (
+                <div className="border border-line rounded-md divide-y divide-line bg-canvas/50 max-h-64 overflow-y-auto">
+                  {allKnownPostNames.length === 0 && tagBlockedPosts.length === 0 ? (
+                    <p className="p-3 text-xs text-ink-muted">
+                      Cadastre pelo menos um modelo de posto acima para definir aptidão por serviço.
+                    </p>
+                  ) : (
+                    Array.from(new Set([...allKnownPostNames, ...tagBlockedPosts])).map((postName) => {
+                      const isInapto = tagBlockedPosts.includes(postName);
+                      return (
+                        <div
+                          key={postName}
+                          className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                        >
+                          <span className="font-medium text-ink truncate">{postName}</span>
+                          <div className="inline-flex items-center p-0.5 bg-surface border border-line rounded shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => setPostStatusOnTag(postName, 'apto')}
+                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-[3px] transition-colors ${
+                                !isInapto
+                                  ? 'bg-olive text-white'
+                                  : 'text-ink-secondary hover:text-ink'
+                              }`}
+                            >
+                              Apto
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setPostStatusOnTag(postName, 'inapto')}
+                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-[3px] transition-colors ${
+                                isInapto
+                                  ? 'bg-vermelha text-white'
+                                  : 'text-ink-secondary hover:text-vermelha'
+                              }`}
+                            >
+                              Inapto
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+              >
+                {editingTagId ? 'Salvar Alterações da Etiqueta' : 'Adicionar Etiqueta'}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* Ranks Configuration (all ranks editable/deletable) */}
+        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <h2 className="text-base font-display font-semibold text-ink">
+                  Graduações e Postos Configurados
+                </h2>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Exclua qualquer graduação que sua companhia não utiliza ou adicione novas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRestoreDefaultRanks}
+                className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap shrink-0"
+              >
+                Restaurar padrão
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap gap-2 text-xs">
+              {allRanks.map((r) => (
+                <span
+                  key={r.code}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line rounded bg-canvas/60 text-ink"
+                >
+                  <strong>{r.code}</strong>
+                  <span className="text-ink-muted">· {r.label}</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveRank(r.code)}
+                    disabled={allRanks.length <= 1}
+                    title={`Excluir graduação ${r.code}`}
+                    className="text-ink-muted hover:text-vermelha disabled:opacity-30 ml-0.5 transition-colors"
+                    aria-label={`Remover ${r.code}`}
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <form onSubmit={handleAddRank} className="pt-4 border-t border-line space-y-2.5">
+            <p className="text-xs font-medium text-ink-secondary">
+              Adicionar graduação ou posto (ex.: Asp Of, 2º Ten, Sd Rec)
+            </p>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                required
+                value={newRankCode}
+                onChange={(e) => setNewRankCode(e.target.value)}
+                placeholder="Sigla (ex.: 2º Ten)"
+                className="sm:w-32 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+              <input
+                type="text"
+                value={newRankLabel}
+                onChange={(e) => setNewRankLabel(e.target.value)}
+                placeholder="Descrição (ex.: 2º Tenente)"
+                className="flex-1 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+              <button
+                type="submit"
+                className="px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+              >
+                Adicionar
+              </button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      {/* Section 3: Company Info & Local Backup */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <form
+          onSubmit={handleSaveConfig}
+          className="bg-surface border border-line rounded-md p-5 space-y-4 flex flex-col justify-between"
+        >
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-base font-display font-semibold text-ink">
+                Identificação da Companhia e Interstício
+              </h2>
+              <p className="text-xs text-ink-secondary mt-0.5">
+                Configure o nome da sua Subunidade, Organização Militar e o interstício padrão ao abrir novas escalas.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Subunidade / Companhia
+                </label>
+                <input
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-ink-secondary mb-1">
+                  Organização Militar (OM)
+                </label>
+                <input
+                  type="text"
+                  value={unitName}
+                  onChange={(e) => setUnitName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-end justify-between gap-4 pt-2 border-t border-line">
+            <div className="w-48">
+              <label className="block text-xs font-medium text-ink-secondary mb-1">
+                Interstício Padrão (horas)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={240}
+                step={24}
+                value={defaultIntersticio}
+                onChange={(e) => setDefaultIntersticio(Number(e.target.value) || 0)}
+                className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+            >
+              <Save className="h-4 w-4" />
+              <span>Salvar Dados</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Backup & Reset */}
+        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
+          <div>
+            <h2 className="text-base font-display font-semibold text-ink">
+              Backup Local e Restauração
+            </h2>
+            <p className="text-xs text-ink-secondary mt-0.5 leading-relaxed">
+              Todos os dados ficam gravados apenas neste computador. Exporte regularmente um arquivo JSON para guardar cópia de segurança ou transferir para outro computador da Sargenteação.
+            </p>
+
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={handleExportJson}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+              >
+                <Download className="h-4 w-4" />
+                <span>Exportar Backup (.json)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
+              >
+                <Upload className="h-4 w-4" />
+                <span>Importar Backup (.json)</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleFileChange}
+                className="hidden"
+              />
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-line space-y-3">
+            <p className="text-xs font-semibold text-ink-muted">
+              Reinicialização do Banco Local
+            </p>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmResetMode('empty')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-vermelha-line text-vermelha rounded-md hover:bg-vermelha-soft whitespace-nowrap"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Limpar Tudo (Companhia em Branco)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmResetMode('demo')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line text-ink-secondary hover:text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Recarregar Efetivo e Etiquetas (86 Cad 1º)</span>
+              </button>
+            </div>
+
+            {confirmResetMode && (
+              <div className="p-3 rounded-md bg-alerta-soft border border-alerta-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <span className="text-ink font-medium">
+                  {confirmResetMode === 'empty'
+                    ? 'Isso apagará todo o efetivo e histórico atual para começar do zero. Confirmar?'
+                    : 'Isso restaurará os 86 Cadetes 1º Ano com todas as etiquetas da 3ª Cia e limpará o histórico atual. Confirmar?'}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirmResetMode === 'empty') {
+                        onResetToEmpty();
+                        onNotify('Dados limpos. Companhia pronta para cadastro real.');
+                      } else {
+                        onResetToDemo();
+                        onNotify('Efetivo de 86 Cadetes 1º Ano e etiquetas recarregados.');
+                      }
+                      setConfirmResetMode(null);
+                    }}
+                    className="px-2.5 py-1 font-semibold bg-vermelha text-white rounded"
+                  >
+                    Sim, confirmar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmResetMode(null)}
+                    className="px-2.5 py-1 border border-line bg-surface text-ink rounded"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
