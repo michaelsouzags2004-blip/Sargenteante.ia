@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarCheck, CheckCircle2, Menu, Users, X } from 'luci
 import { useCallback, useEffect, useState } from 'react';
 import { DashboardView } from './components/DashboardView';
 import { HistoryView } from './components/HistoryView';
+import { MobileBottomNav } from './components/MobileBottomNav';
 import { PersonnelView } from './components/PersonnelView';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RosterBuilderView } from './components/RosterBuilderView';
@@ -42,6 +43,13 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeSection]);
+
+  const handleOpenMobileMenu = useCallback(() => setMobileMenuOpen(true), []);
+  const handleCloseMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+
   const handleOpenBuilderForDate = useCallback((date: string) => {
     setBuilderDate(date);
     setActiveSection('builder');
@@ -71,8 +79,10 @@ export default function App() {
     const a = document.createElement('a');
     a.href = url;
     a.download = `sargenteacao-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     store.markBackupExported();
     notify('Backup JSON baixado com sucesso.');
   }, [store, notify]);
@@ -82,8 +92,8 @@ export default function App() {
   const inaptoCount = activePersonnel.filter((p) => p.status === 'inapto').length;
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <div className="flex min-h-screen">
+    <div className="min-h-dvh bg-canvas text-ink">
+      <div className="flex min-h-dvh">
         <Sidebar
           activeSection={activeSection}
           onSelect={setActiveSection}
@@ -92,17 +102,18 @@ export default function App() {
           aptoCount={aptoCount}
           inaptoCount={inaptoCount}
           mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
+          onOpenMobile={handleOpenMobileMenu}
+          onCloseMobile={handleCloseMobileMenu}
         />
 
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Top Bar: Breadcrumb on left, 1 primary action on right */}
-          <header className="h-16 bg-surface border-b border-line px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 sticky top-0 z-30">
-            <div className="flex items-center gap-3 min-w-0">
+          {/* Top Bar: Breadcrumb on left, compact actions on right */}
+          <header className="h-14 sm:h-16 bg-surface border-b border-line px-3.5 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 sticky top-0 z-30">
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <button
                 type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden p-2 -ml-1.5 text-ink-secondary hover:text-ink rounded-md focus-visible:outline-2 focus-visible:outline-olive"
+                onClick={handleOpenMobileMenu}
+                className="md:hidden min-h-[44px] min-w-[44px] -ml-2 inline-flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface-muted rounded-md transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
                 aria-label="Abrir menu de navegação"
               >
                 <Menu className="h-5 w-5" />
@@ -115,7 +126,7 @@ export default function App() {
                 <span className="text-ink-muted truncate hidden sm:inline">
                   {store.data.config.companyName || 'Companhia'}
                 </span>
-                <span className="text-line-strong hidden sm:inline" aria-hidden="true">
+                <span className="text-line-strong hidden sm:inline shrink-0" aria-hidden="true">
                   /
                 </span>
                 <span className="font-display font-semibold text-ink truncate">
@@ -124,32 +135,34 @@ export default function App() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <PWAInstallButton compact />
               {activeSection !== 'builder' ? (
                 <button
                   type="button"
                   onClick={() => setActiveSection('builder')}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[40px] px-3 sm:px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
                 >
-                  <CalendarCheck className="h-4 w-4" />
-                  <span>Montar Escala</span>
+                  <CalendarCheck className="h-4 w-4 shrink-0" />
+                  <span className="sm:hidden">Escala</span>
+                  <span className="hidden sm:inline">Montar Escala</span>
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => setActiveSection('personnel')}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+                  className="inline-flex items-center justify-center gap-1.5 sm:gap-2 min-h-[40px] px-3 sm:px-4 py-2 text-xs font-semibold rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
                 >
-                  <Users className="h-4 w-4" />
-                  <span>Ver Efetivo</span>
+                  <Users className="h-4 w-4 shrink-0" />
+                  <span className="sm:hidden">Efetivo</span>
+                  <span className="hidden sm:inline">Ver Efetivo</span>
                 </button>
               )}
             </div>
           </header>
 
           {/* Main Content Viewport */}
-          <main className="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+          <main className="flex-1 w-full max-w-[1280px] mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8">
             {activeSection === 'dashboard' && (
               <DashboardView
                 data={store.data}
@@ -215,15 +228,18 @@ export default function App() {
         </div>
       </div>
 
+      {/* Mobile Bottom Navigation (< md) */}
+      <MobileBottomNav activeSection={activeSection} onSelect={setActiveSection} />
+
       {/* Toast Feedback */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-md"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-5 left-3.5 right-3.5 sm:left-auto sm:right-5 z-40 sm:max-w-md"
         >
           <div
-            className={`flex items-center gap-2.5 px-4 py-3 rounded-md border shadow-lg text-sm font-medium ${
+            className={`flex items-center gap-2.5 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-md border shadow-lg text-sm font-medium ${
               toast.tone === 'warning'
                 ? 'bg-alerta-soft border-alerta-line text-ink'
                 : 'bg-ink border-ink text-white'
@@ -234,11 +250,11 @@ export default function App() {
             ) : (
               <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
             )}
-            <span className="leading-snug">{toast.message}</span>
+            <span className="leading-snug flex-1 min-w-0">{toast.message}</span>
             <button
               type="button"
               onClick={() => setToast(null)}
-              className="ml-2 opacity-70 hover:opacity-100 shrink-0"
+              className="min-h-[40px] min-w-[40px] lg:min-h-[28px] lg:min-w-[28px] inline-flex items-center justify-center -mr-1.5 opacity-75 hover:opacity-100 shrink-0 rounded focus-visible:outline-2 focus-visible:outline-olive"
               aria-label="Fechar aviso"
             >
               <X className="h-4 w-4" />

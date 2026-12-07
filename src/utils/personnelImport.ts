@@ -682,8 +682,10 @@ export function downloadPersonnelCsvTemplate(ranks: RankOption[], tags: Impedime
   const a = document.createElement('a');
   a.href = url;
   a.download = 'modelo-efetivo-sargenteacao.csv';
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  document.body.removeChild(a);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 /**

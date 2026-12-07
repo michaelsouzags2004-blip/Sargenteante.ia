@@ -53,6 +53,7 @@ export function DocxExportModal({
   const [parte4, setParte4] = useState<string>(adit.defaultParte4);
   const [includeEmptySlots, setIncludeEmptySlots] = useState<boolean>(true);
   const [exporting, setExporting] = useState<boolean>(false);
+  const [mobilePanel, setMobilePanel] = useState<'config' | 'preview'>('config');
 
   const handleCompanyLineChange = (nextCompany: string) => {
     setCompanyLine(nextCompany);
@@ -161,7 +162,7 @@ export function DocxExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="docx-export-title"
@@ -169,9 +170,9 @@ export function DocxExportModal({
         if (e.target === e.currentTarget && !exporting) onClose();
       }}
     >
-      <div className="bg-surface border border-line rounded-lg shadow-xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-5xl max-h-[94dvh] sm:max-h-[92dvh] rounded-t-2xl sm:rounded-lg bg-surface border border-line shadow-xl flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="h-9 w-9 rounded-md bg-olive-soft text-olive flex items-center justify-center shrink-0">
               <FileText className="h-5 w-5" />
@@ -193,19 +194,62 @@ export function DocxExportModal({
             type="button"
             onClick={onClose}
             disabled={exporting}
-            className="p-1.5 text-ink-muted hover:text-ink rounded-md transition-colors"
+            className="h-10 w-10 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors shrink-0 disabled:opacity-50"
             aria-label="Fechar janela de exportação"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
+        {/* Mobile / Tablet Portrait Tab Switcher */}
+        <div className="lg:hidden px-4 py-2 border-b border-line bg-surface-muted/70 shrink-0">
+          <div
+            className="grid grid-cols-2 gap-1.5 p-1 bg-surface-muted border border-line rounded-md"
+            role="tablist"
+            aria-label="Alternar entre configuração e prévia A4"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePanel === 'config'}
+              onClick={() => setMobilePanel('config')}
+              className={`min-h-[42px] px-3 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
+                mobilePanel === 'config'
+                  ? 'bg-surface text-ink shadow-xs border border-line/80'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <span>Configurar</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mobilePanel === 'preview'}
+              onClick={() => setMobilePanel('preview')}
+              className={`min-h-[42px] px-3 py-1.5 rounded text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 ${
+                mobilePanel === 'preview'
+                  ? 'bg-surface text-ink shadow-xs border border-line/80'
+                  : 'text-ink-secondary hover:text-ink'
+              }`}
+            >
+              <span>Prévia A4</span>
+              <span className="text-[11px] font-mono text-ink-muted tabular-nums">
+                ({tableRows.length})
+              </span>
+            </button>
+          </div>
+        </div>
+
         {/* Body: Left Controls + Right Live A4 Preview */}
-        <div className="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-line">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-1 lg:grid-cols-12 lg:divide-x divide-line">
           {/* Controls Column */}
-          <div className="lg:col-span-5 p-5 space-y-4 bg-canvas/35">
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+          <div
+            className={`${
+              mobilePanel === 'config' ? 'block' : 'hidden lg:block'
+            } lg:col-span-5 p-4 sm:p-5 space-y-4 bg-canvas/35 min-w-0`}
+          >
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Número do Aditamento
                 </label>
@@ -214,11 +258,11 @@ export function DocxExportModal({
                   value={aditamentoNumber}
                   onChange={(e) => setAditamentoNumber(e.target.value)}
                   placeholder="Ex.: 241/26"
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Data de Emissão
                 </label>
@@ -226,13 +270,13 @@ export function DocxExportModal({
                   type="date"
                   value={issueDate}
                   onChange={(e) => setIssueDate(e.target.value)}
-                  className="w-full px-2.5 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-2.5 py-2 sm:py-1.5 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Curso ou Batalhão
                 </label>
@@ -241,10 +285,10 @@ export function DocxExportModal({
                   value={courseLine}
                   onChange={(e) => setCourseLine(e.target.value)}
                   placeholder="Ex.: Curso Básico"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Subunidade
                 </label>
@@ -253,7 +297,7 @@ export function DocxExportModal({
                   value={companyLine}
                   onChange={(e) => handleCompanyLineChange(e.target.value)}
                   placeholder="Ex.: 3ª Companhia – Águia Guerreira"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
@@ -267,8 +311,8 @@ export function DocxExportModal({
                   Dados exibidos no fechamento do documento oficial.
                 </p>
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                <div className="sm:col-span-6">
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 sm:gap-2">
+                <div className="sm:col-span-12 xl:col-span-6 min-w-0">
                   <label className="block text-[11px] text-ink-muted mb-0.5">
                     Nome Completo
                   </label>
@@ -277,10 +321,10 @@ export function DocxExportModal({
                     value={commanderFullName}
                     onChange={(e) => setCommanderFullName(e.target.value)}
                     placeholder="Ex.: Rodrigo Ayres Chaves"
-                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                    className="w-full min-h-[42px] lg:min-h-[36px] px-2.5 py-2 lg:py-1.5 text-base sm:text-sm border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                   />
                 </div>
-                <div className="sm:col-span-4">
+                <div className="sm:col-span-7 xl:col-span-4 min-w-0">
                   <label className="block text-[11px] text-ink-muted mb-0.5">
                     Nome de Guerra
                   </label>
@@ -289,10 +333,10 @@ export function DocxExportModal({
                     value={commanderWarName}
                     onChange={(e) => setCommanderWarName(e.target.value)}
                     placeholder="Ex.: Ayres"
-                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                    className="w-full min-h-[42px] lg:min-h-[36px] px-2.5 py-2 lg:py-1.5 text-base sm:text-sm border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div className="sm:col-span-5 xl:col-span-2 min-w-0">
                   <label className="block text-[11px] text-ink-muted mb-0.5">
                     Posto
                   </label>
@@ -301,7 +345,7 @@ export function DocxExportModal({
                     value={commanderRank}
                     onChange={(e) => setCommanderRank(e.target.value)}
                     placeholder="Cap"
-                    className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                    className="w-full min-h-[42px] lg:min-h-[36px] px-2.5 py-2 lg:py-1.5 text-base sm:text-sm border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                   />
                 </div>
               </div>
@@ -314,7 +358,7 @@ export function DocxExportModal({
                   value={commanderRole}
                   onChange={(e) => setCommanderRole(e.target.value)}
                   placeholder="Ex.: Cmt 3ª Cia C Bas"
-                  className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] lg:min-h-[36px] px-2.5 py-2 lg:py-1.5 text-base sm:text-sm border border-line rounded bg-canvas/40 text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">
                   Atualizada automaticamente ao alterar a subunidade.
@@ -330,12 +374,12 @@ export function DocxExportModal({
                 rows={2}
                 value={parte2}
                 onChange={(e) => setParte2(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
               />
             </div>
 
             <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <label className="block text-xs font-medium text-ink-secondary">
                   3ª Parte – Assuntos Gerais e Administrativos
                 </label>
@@ -343,7 +387,7 @@ export function DocxExportModal({
                   <button
                     type="button"
                     onClick={() => setParte3(roster.notes || '- Sem alteração')}
-                    className="text-[11px] font-medium text-olive hover:underline whitespace-nowrap"
+                    className="min-h-[40px] lg:min-h-0 px-1.5 text-xs sm:text-[11px] font-medium text-olive hover:underline whitespace-nowrap"
                   >
                     Usar observação da escala
                   </button>
@@ -353,7 +397,7 @@ export function DocxExportModal({
                 rows={2}
                 value={parte3}
                 onChange={(e) => setParte3(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
               />
             </div>
 
@@ -365,17 +409,17 @@ export function DocxExportModal({
                 rows={2}
                 value={parte4}
                 onChange={(e) => setParte4(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
+                className="w-full px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive resize-y"
               />
             </div>
 
             {emptySlotCount > 0 && (
-              <label className="flex items-start gap-2 text-xs text-ink-secondary cursor-pointer select-none pt-1">
+              <label className="flex items-start gap-2.5 text-xs text-ink-secondary cursor-pointer select-none py-1 min-h-[40px]">
                 <input
                   type="checkbox"
                   checked={includeEmptySlots}
                   onChange={(e) => setIncludeEmptySlots(e.target.checked)}
-                  className="mt-0.5 rounded border-line-strong text-olive focus:ring-olive"
+                  className="mt-0.5 h-4 w-4 rounded border-line-strong text-olive focus:ring-olive shrink-0"
                 />
                 <span>
                   Incluir {emptySlotCount}{' '}
@@ -394,8 +438,12 @@ export function DocxExportModal({
           </div>
 
           {/* Live A4 Paper Preview */}
-          <div className="lg:col-span-7 p-4 sm:p-6 bg-surface-muted/80 overflow-y-auto">
-            <div className="flex items-center justify-between mb-2.5">
+          <div
+            className={`${
+              mobilePanel === 'preview' ? 'block' : 'hidden lg:block'
+            } lg:col-span-7 p-3 sm:p-6 bg-surface-muted/80 min-w-0`}
+          >
+            <div className="flex items-center justify-between mb-2.5 gap-2">
               <span className="text-[11px] font-mono uppercase tracking-wider text-ink-muted">
                 Pré-visualização A4
               </span>
@@ -405,7 +453,7 @@ export function DocxExportModal({
             </div>
 
             <div
-              className="mx-auto bg-white text-black shadow-md border border-line/80 px-7 sm:px-11 py-7 sm:py-9 max-w-[600px] text-center"
+              className="mx-auto bg-white text-black shadow-md border border-line/80 px-4 sm:px-11 py-5 sm:py-9 w-full max-w-[600px] text-center overflow-hidden"
               style={{ fontFamily: 'Arial, Helvetica, sans-serif' }}
             >
               {/* Brasão */}
@@ -413,22 +461,22 @@ export function DocxExportModal({
                 <img
                   src={brasaoSrc}
                   alt="Brasão da República"
-                  className="h-[66px] w-[66px] object-contain"
+                  className="h-[56px] w-[56px] sm:h-[66px] sm:w-[66px] object-contain"
                 />
               </div>
 
               {/* Cabeçalho */}
-              <div className="text-[11px] leading-[1.3]">
+              <div className="text-[10.5px] sm:text-[11px] leading-[1.3] break-words">
                 {adit.ministryLine && <p>{adit.ministryLine}</p>}
                 {adit.forceLine && <p>{adit.forceLine}</p>}
                 {adit.omLine && <p>{adit.omLine}</p>}
-                {adit.omSubtitle && <p className="text-[10px] mb-1.5">{adit.omSubtitle}</p>}
+                {adit.omSubtitle && <p className="text-[9.5px] sm:text-[10px] mb-1.5">{adit.omSubtitle}</p>}
                 {courseLine.trim() && <p>{courseLine.trim()}</p>}
                 {companyLine.trim() && <p>{companyLine.trim()}</p>}
               </div>
 
               {/* Aditamento Title & 1ª Parte */}
-              <div className="mt-5 text-[11px] leading-[1.35]">
+              <div className="mt-4 sm:mt-5 text-[10.5px] sm:text-[11px] leading-[1.35] break-words">
                 <p>
                   ADITAMENTO Nr {aditamentoNumber.trim() || suggestAditamentoNumber(roster.date, adit)}{' '}
                   ao Boletim Interno
@@ -437,75 +485,77 @@ export function DocxExportModal({
               </div>
 
               {/* Service Date Heading */}
-              <p className="mt-3.5 mb-1.5 text-[11px]">
+              <p className="mt-3 sm:mt-3.5 mb-1.5 text-[10.5px] sm:text-[11px] break-words">
                 {formatMilitaryServiceHeading(roster.date)}
               </p>
 
               {/* Official 3-column Service Table with Merged POSTO Column */}
-              <table className="w-full border-collapse border border-black text-[10.5px] leading-tight">
-                <thead>
-                  <tr>
-                    <th className="border border-black font-normal py-1 px-1.5 w-[11%]">Nº</th>
-                    <th className="border border-black font-normal py-1 px-2 w-[40%]">NOME</th>
-                    <th className="border border-black font-normal py-1 px-2 w-[49%]">POSTO</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {tableRows.length === 0 ? (
+              <div className="w-full overflow-x-auto">
+                <table className="w-full border-collapse border border-black text-[10px] sm:text-[10.5px] leading-tight">
+                  <thead>
                     <tr>
-                      <td className="border border-black py-1.5 px-1.5">&nbsp;</td>
-                      <td className="border border-black py-1.5 px-2 text-neutral-500">
-                        SEM SERVIÇO ESCALADO
-                      </td>
-                      <td className="border border-black py-1.5 px-2">&nbsp;</td>
+                      <th className="border border-black font-normal py-1 px-1.5 w-[14%] sm:w-[11%]">Nº</th>
+                      <th className="border border-black font-normal py-1 px-2 w-[40%]">NOME</th>
+                      <th className="border border-black font-normal py-1 px-2 w-[46%] sm:w-[49%]">POSTO</th>
                     </tr>
-                  ) : (
-                    tableRows.map((row, idx) => (
-                      <tr key={idx}>
-                        <td className="border border-black py-1 px-1.5 align-middle">
-                          {row.numero || '\u00A0'}
+                  </thead>
+                  <tbody>
+                    {tableRows.length === 0 ? (
+                      <tr>
+                        <td className="border border-black py-1.5 px-1.5">&nbsp;</td>
+                        <td className="border border-black py-1.5 px-2 text-neutral-500">
+                          SEM SERVIÇO ESCALADO
                         </td>
-                        <td className="border border-black py-1 px-2 align-middle">
-                          {row.nome || '\u00A0'}
-                        </td>
-                        {row.postGroupRowIndex === 0 && (
-                          <td
-                            rowSpan={row.postGroupRowCount}
-                            className="border border-black py-1 px-2 align-middle"
-                          >
-                            {row.posto}
-                          </td>
-                        )}
+                        <td className="border border-black py-1.5 px-2">&nbsp;</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+                    ) : (
+                      tableRows.map((row, idx) => (
+                        <tr key={idx}>
+                          <td className="border border-black py-1 px-1.5 align-middle break-words">
+                            {row.numero || '\u00A0'}
+                          </td>
+                          <td className="border border-black py-1 px-2 align-middle break-words">
+                            {row.nome || '\u00A0'}
+                          </td>
+                          {row.postGroupRowIndex === 0 && (
+                            <td
+                              rowSpan={row.postGroupRowCount}
+                              className="border border-black py-1 px-2 align-middle break-words"
+                            >
+                              {row.posto}
+                            </td>
+                          )}
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
 
               {/* 2ª, 3ª, 4ª Partes */}
-              <div className="mt-6 space-y-3.5 text-[11px]">
+              <div className="mt-5 sm:mt-6 space-y-3 sm:space-y-3.5 text-[10.5px] sm:text-[11px] break-words">
                 <div>
                   <p className="underline">2ª PARTE – INSTRUÇÃO</p>
-                  <div className="text-[10.5px] mt-0.5">{renderLines(parte2)}</div>
+                  <div className="text-[10px] sm:text-[10.5px] mt-0.5">{renderLines(parte2)}</div>
                 </div>
                 <div>
                   <p className="underline">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</p>
-                  <div className="text-[10.5px] mt-0.5">{renderLines(parte3)}</div>
+                  <div className="text-[10px] sm:text-[10.5px] mt-0.5">{renderLines(parte3)}</div>
                 </div>
                 <div>
                   <p className="underline">4ª PARTE - JUSTIÇA E DISCIPLINA</p>
-                  <div className="text-[10.5px] mt-0.5">{renderLines(parte4)}</div>
+                  <div className="text-[10px] sm:text-[10.5px] mt-0.5">{renderLines(parte4)}</div>
                 </div>
               </div>
 
               {/* Location & Date */}
-              <div className="mt-7 text-[11px] leading-[1.35]">
+              <div className="mt-6 sm:mt-7 text-[10.5px] sm:text-[11px] leading-[1.35] break-words">
                 <p>{adit.locationLine}</p>
                 <p>{formatMilitaryDateUpper(issueDate || roster.date)}</p>
               </div>
 
               {/* Commander Signature */}
-              <div className="mt-8 text-[11px] leading-[1.35]">
+              <div className="mt-7 sm:mt-8 text-[10.5px] sm:text-[11px] leading-[1.35] break-words">
                 <p>
                   {commanderRuns.map((run, idx) =>
                     run.bold ? (
@@ -521,13 +571,13 @@ export function DocxExportModal({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-line bg-surface flex flex-wrap items-center justify-end gap-2.5 shrink-0">
+        {/* Sticky Footer */}
+        <div className="px-4 sm:px-5 pt-3 sm:pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-line bg-surface flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 sm:gap-2.5 shrink-0">
           <button
             type="button"
             onClick={onClose}
             disabled={exporting}
-            className="px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
+            className="order-3 sm:order-1 w-full sm:w-auto min-h-[42px] px-4 py-2 text-sm sm:text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors inline-flex items-center justify-center"
           >
             Cancelar
           </button>
@@ -535,21 +585,21 @@ export function DocxExportModal({
             type="button"
             onClick={handlePrintPdf}
             disabled={exporting}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-60 transition-colors"
+            className="order-2 sm:order-2 w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-60 transition-colors"
           >
-            <Printer className="h-4 w-4" />
+            <Printer className="h-4 w-4 shrink-0" />
             <span>Imprimir ou PDF</span>
           </button>
           <button
             type="button"
             onClick={handleDownload}
             disabled={exporting}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-60 transition-colors"
+            className="order-1 sm:order-3 w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-60 transition-colors"
           >
             {exporting ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin shrink-0" />
             ) : (
-              <Download className="h-4 w-4" />
+              <Download className="h-4 w-4 shrink-0" />
             )}
             <span>{exporting ? 'Gerando documento...' : 'Baixar Word'}</span>
           </button>

@@ -213,10 +213,10 @@ export function DashboardView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Contextual operational header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-line">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-line">
+        <div className="min-w-0">
           <p className="text-xs text-ink-muted font-mono tabular-nums">
             {formatLongDateBR(today)} · Interstício padrão de {data.config.defaultIntersticioHours}h
           </p>
@@ -228,20 +228,20 @@ export function DashboardView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2.5 w-full lg:w-auto shrink-0">
           <button
             type="button"
             onClick={() => onOpenBuilderForDate(today)}
-            className="px-4 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+            className="inline-flex items-center justify-center px-4 py-2 min-h-[42px] lg:min-h-0 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
           >
             {todayRoster ? 'Escala de Hoje' : 'Montar Escala de Hoje'}
           </button>
           <button
             type="button"
             onClick={() => onOpenBuilderForDate(tomorrow)}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[42px] lg:min-h-0 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-olive"
           >
-            <CalendarCheck className="h-4 w-4" />
+            <CalendarCheck className="h-4 w-4 shrink-0" />
             <span>Montar Escala de Amanhã</span>
           </button>
         </div>
@@ -250,9 +250,9 @@ export function DashboardView({
       {/* Automatic Backup Reminder Banner */}
       {showBackupReminder && onQuickBackup && (
         <div className="bg-surface border border-alerta-line rounded-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5 text-xs">
+          <div className="flex items-start gap-2.5 text-xs min-w-0">
             <AlertTriangle className="h-4 w-4 text-alerta shrink-0 mt-0.5" />
-            <div>
+            <div className="min-w-0">
               <p className="font-semibold text-ink">
                 {daysSinceBackup === null
                   ? 'Backup local pendente'
@@ -267,9 +267,9 @@ export function DashboardView({
           <button
             type="button"
             onClick={onQuickBackup}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap self-start sm:self-center shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[34px] text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors whitespace-nowrap w-full sm:w-auto sm:self-center shrink-0"
           >
-            <Download className="h-3.5 w-3.5" />
+            <Download className="h-3.5 w-3.5 shrink-0" />
             <span>Exportar Backup</span>
           </button>
         </div>
@@ -278,26 +278,26 @@ export function DashboardView({
       {/* Return date alert if any soldier's impediment period has ended */}
       {expiredImpediments.length > 0 && (
         <div className="bg-alerta-soft border border-alerta-line rounded-md px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-3 min-w-0">
             <AlertTriangle className="h-5 w-5 text-alerta shrink-0 mt-0.5" />
-            <div className="text-sm">
+            <div className="text-sm min-w-0">
               <p className="font-semibold text-ink">
                 Retorno ao serviço vencido para {expiredImpediments.length}{' '}
                 {expiredImpediments.length === 1 ? 'militar' : 'militares'}
               </p>
-              <p className="text-ink-secondary mt-0.5">
+              <p className="text-ink-secondary mt-0.5 break-words">
                 {expiredImpediments
                   .map((p) => `${p.rank} ${p.warName} — retorno em ${formatDateBR(p.returnDate)}`)
                   .join(' · ')}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
             {expiredImpediments.length === 1 ? (
               <button
                 type="button"
                 onClick={() => onMarkApto(expiredImpediments[0].id)}
-                className="px-3 py-1.5 text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center w-full sm:w-auto px-3 py-1.5 min-h-[40px] lg:min-h-[34px] text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
               >
                 Retornar para Apto
               </button>
@@ -305,7 +305,7 @@ export function DashboardView({
               <button
                 type="button"
                 onClick={() => onNavigate('personnel')}
-                className="px-3 py-1.5 text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center w-full sm:w-auto px-3 py-1.5 min-h-[40px] lg:min-h-[34px] text-xs font-medium bg-surface border border-alerta-line text-ink rounded-md hover:bg-white transition-colors whitespace-nowrap"
               >
                 Revisar Efetivo
               </button>
@@ -315,9 +315,9 @@ export function DashboardView({
       )}
 
       {/* Flat single-elevation KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-surface border border-line rounded-md divide-y lg:divide-y-0 lg:divide-x divide-line">
-        <div className="p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-2">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line rounded-md overflow-hidden">
+        <div className="bg-surface p-3.5 sm:p-5 min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
             <p className="text-xs font-medium text-ink-muted">Efetivo Total</p>
             <span className="text-[11px] font-mono font-semibold text-olive tabular-nums">
               {readinessPct}% apto
@@ -335,7 +335,7 @@ export function DashboardView({
           </div>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="bg-surface p-3.5 sm:p-5 min-w-0">
           <p className="text-xs font-medium text-ink-muted">Aptos</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-olive">
             {aptoList.length}
@@ -345,7 +345,7 @@ export function DashboardView({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="bg-surface p-3.5 sm:p-5 min-w-0">
           <p className="text-xs font-medium text-ink-muted">Impedidos</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-vermelha">
             {inaptoList.length}
@@ -355,12 +355,12 @@ export function DashboardView({
           </p>
         </div>
 
-        <div className="p-4 sm:p-5">
+        <div className="bg-surface p-3.5 sm:p-5 min-w-0">
           <p className="text-xs font-medium text-ink-muted">Escalas Confirmadas</p>
           <p className="mt-1.5 text-2xl font-mono font-semibold tabular-nums text-ink">
             {data.rosters.length}
           </p>
-          <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums">
+          <p className="mt-1 text-xs text-ink-secondary font-mono tabular-nums truncate">
             {latestRoster ? `Última em ${formatDateBR(latestRoster.date)}` : 'Nenhum registro'}
           </p>
         </div>
@@ -368,10 +368,10 @@ export function DashboardView({
 
       {/* Next 7 Days Quick Schedule Strip */}
       <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-olive" />
+              <Calendar className="h-4 w-4 text-olive shrink-0" />
               <h2 className="text-sm font-display font-semibold text-ink">
                 Agenda dos Próximos 7 Dias
               </h2>
@@ -381,7 +381,7 @@ export function DashboardView({
             </p>
           </div>
           {nextHoliday && (
-            <span className="text-xs text-ink-secondary">
+            <span className="text-xs text-ink-secondary min-w-0">
               Próximo feriado:{' '}
               <strong className="text-vermelha">
                 {nextHoliday.name} · {formatShortDateBR(nextHoliday.date)}
@@ -395,7 +395,7 @@ export function DashboardView({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+        <div className="flex overflow-x-auto snap-x snap-mandatory gap-2 pb-1 sm:grid sm:grid-cols-4 lg:grid-cols-7 sm:overflow-visible sm:pb-0">
           {next7Days.map((day) => {
             const isSaved = Boolean(day.saved);
             return (
@@ -403,7 +403,7 @@ export function DashboardView({
                 key={day.iso}
                 type="button"
                 onClick={() => onOpenBuilderForDate(day.iso)}
-                className={`text-left p-2.5 rounded-md border transition-colors ${
+                className={`min-w-[116px] snap-start shrink-0 sm:min-w-0 min-h-[44px] text-left p-2.5 rounded-md border transition-colors ${
                   day.isToday
                     ? 'border-olive bg-olive-soft/40 hover:bg-olive-soft/70'
                     : 'border-line bg-canvas/50 hover:border-olive hover:bg-surface-muted/60'
@@ -414,7 +414,7 @@ export function DashboardView({
                     {day.isToday ? 'Hoje' : formatWeekdayShortBR(day.iso)}
                   </span>
                   <span
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-2 w-2 rounded-full shrink-0 ${
                       isSaved ? 'bg-olive' : 'bg-alerta'
                     }`}
                     title={isSaved ? 'Escala confirmada' : 'Pendente'}
@@ -434,7 +434,7 @@ export function DashboardView({
                     ? 'Vermelha'
                     : 'Branca'}
                 </p>
-                <p className="text-[10px] font-mono text-ink-muted mt-0.5 tabular-nums">
+                <p className="text-[10px] font-mono text-ink-muted mt-0.5 truncate tabular-nums">
                   {isSaved ? `Confirmada · ${day.filledCount}/${day.totalSlots}` : 'Pendente'}
                 </p>
               </button>
@@ -446,8 +446,8 @@ export function DashboardView({
       {/* Today's Duty Snapshot (when today's roster is saved) */}
       {todayRoster && (
         <div className="bg-surface border border-line rounded-md overflow-hidden">
-          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
-            <div>
+          <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0">
               <h2 className="text-sm font-display font-semibold text-ink">
                 Serviço de Hoje
               </h2>
@@ -459,33 +459,33 @@ export function DashboardView({
                   : ''}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleCopyTodayWhatsApp}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded-md transition-colors whitespace-nowrap"
               >
                 {copiedTodayWa ? (
-                  <Check className="h-3.5 w-3.5 text-olive" />
+                  <Check className="h-3.5 w-3.5 text-olive shrink-0" />
                 ) : (
-                  <Copy className="h-3.5 w-3.5" />
+                  <Copy className="h-3.5 w-3.5 shrink-0" />
                 )}
                 <span>{copiedTodayWa ? 'Copiado!' : 'Copiar WhatsApp'}</span>
               </button>
               <button
                 type="button"
                 onClick={() => onOpenBuilderForDate(today)}
-                className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+                className="inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-olive/30 bg-olive-soft/40 text-olive hover:bg-olive-soft rounded-md transition-colors whitespace-nowrap"
               >
                 Abrir escala
               </button>
             </div>
           </div>
 
-          <div className="px-4 sm:px-5 py-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div className="px-4 sm:px-5 py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
             {todayRoster.posts.map((post) => (
-              <div key={post.id} className="p-3 rounded border border-line bg-canvas/40">
-                <p className="font-semibold text-ink">{post.name}</p>
+              <div key={post.id} className="p-3 rounded border border-line bg-canvas/40 min-w-0">
+                <p className="font-semibold text-ink truncate">{post.name}</p>
                 <div className="mt-1.5 space-y-0.5 text-ink-secondary">
                   {post.slots.map((s, idx) => {
                     const p = s.militaryId ? personMap.get(s.militaryId) : null;
@@ -512,8 +512,8 @@ export function DashboardView({
       {/* Breakdown by rank */}
       {rankBreakdown.length > 0 && (
         <div className="bg-surface border border-line rounded-md p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-4 mb-3">
-            <div>
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
+            <div className="min-w-0">
               <h2 className="text-sm font-display font-semibold text-ink">
                 Prontidão por Graduação
               </h2>
@@ -524,27 +524,27 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('personnel')}
-              className="text-xs font-medium text-olive hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+              className="inline-flex items-center gap-1 min-h-[40px] lg:min-h-0 px-2.5 py-1.5 lg:px-0 lg:py-0 rounded-md lg:rounded-none border border-line lg:border-0 bg-canvas/50 lg:bg-transparent text-xs font-medium text-olive hover:underline whitespace-nowrap shrink-0"
             >
               <span>Gerenciar efetivo</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" />
             </button>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3">
             {rankBreakdown.map((item) => (
               <div
                 key={item.rank}
-                className="border border-line rounded px-3 py-2.5 bg-canvas/50"
+                className="border border-line rounded px-3 py-2.5 bg-canvas/50 min-w-0"
               >
-                <p className="text-xs font-semibold text-ink">{item.rank}</p>
-                <div className="mt-1 flex items-center gap-2 text-xs font-mono tabular-nums">
-                  <span className="text-olive font-medium">
+                <p className="text-xs font-semibold text-ink truncate">{item.rank}</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-mono tabular-nums">
+                  <span className="text-olive font-medium whitespace-nowrap">
                     {item.apto} {item.apto === 1 ? 'apto' : 'aptos'}
                   </span>
                   {item.inapto > 0 && (
                     <>
                       <span className="text-line-strong">·</span>
-                      <span className="text-vermelha font-medium">
+                      <span className="text-vermelha font-medium whitespace-nowrap">
                         {item.inapto} {item.inapto === 1 ? 'inapto' : 'inaptos'}
                       </span>
                     </>
@@ -559,7 +559,7 @@ export function DashboardView({
       {/* Priority queues: Escala Branca & Escala Vermelha */}
       <div className="bg-surface border border-line rounded-md">
         <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-base font-display font-semibold text-ink">
               Fila de Folga
             </h2>
@@ -570,7 +570,7 @@ export function DashboardView({
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto shrink-0">
             <label htmlFor="dash-rank-filter" className="text-xs text-ink-muted whitespace-nowrap">
               Graduação:
             </label>
@@ -578,7 +578,7 @@ export function DashboardView({
               id="dash-rank-filter"
               value={queueRankFilter}
               onChange={(e) => setQueueRankFilter(e.target.value)}
-              className="text-xs bg-surface border border-line rounded-md px-2.5 py-1.5 text-ink focus:outline-none focus:border-olive"
+              className="w-full sm:w-auto min-h-[42px] lg:min-h-[36px] text-base sm:text-sm bg-surface border border-line rounded-md px-3 py-2 lg:py-1.5 text-ink focus:outline-none focus:border-olive"
             >
               <option value="ALL">Todas as graduações</option>
               {allRanks.map((r) => (
@@ -592,15 +592,15 @@ export function DashboardView({
 
         <div className="grid grid-cols-1 xl:grid-cols-2 divide-y xl:divide-y-0 xl:divide-x divide-line">
           {/* Escala Branca Queue */}
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div>
+          <div className="p-4 sm:p-5 min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="min-w-0">
                 <span className="text-sm font-display font-semibold text-ink">
                   Escala Branca
                 </span>
                 <p className="text-[11px] text-ink-muted">Serviços em dias úteis</p>
               </div>
-              <span className="text-xs font-mono text-ink-muted tabular-nums">
+              <span className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap shrink-0">
                 {brancaQueue.length} primeiros
               </span>
             </div>
@@ -610,80 +610,171 @@ export function DashboardView({
                 Nenhum militar apto encontrado para este filtro.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-left text-xs text-ink-muted">
-                      <th className="py-2 pr-2 font-medium w-8">#</th>
-                      <th className="py-2 pr-3 font-medium">Militar</th>
-                      <th className="py-2 pr-3 font-medium text-right">Folga Branca</th>
-                      <th className="py-2 font-medium text-right">Interstício</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {brancaQueue.map(({ person, metrics }, idx) => {
-                      const inIntersticio =
-                        metrics.minRestHours !== null &&
-                        metrics.minRestHours < data.config.defaultIntersticioHours;
-                      return (
-                        <tr key={person.id} className="hover:bg-canvas/70">
-                          <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
-                            {idx + 1}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <span className="font-medium text-ink">
-                              {person.rank} {person.warName}
+              <>
+                {/* Mobile Card List */}
+                <div className="md:hidden space-y-2.5">
+                  {brancaQueue.map(({ person, metrics }, idx) => {
+                    const inIntersticio =
+                      metrics.minRestHours !== null &&
+                      metrics.minRestHours < data.config.defaultIntersticioHours;
+                    const personTags = person.impedimentTagIds
+                      .map((id) => tagMap.get(id))
+                      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+                    return (
+                      <div
+                        key={person.id}
+                        className="rounded-md border border-line bg-canvas/50 p-3 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-surface border border-line font-mono text-xs font-semibold text-ink-muted tabular-nums">
+                              {idx + 1}
                             </span>
-                            <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
-                              Nº {person.number} · {person.platoon}
-                            </span>
-                          </td>
-                          <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-ink truncate">
+                                {person.rank} {person.warName}
+                              </p>
+                              <p className="text-xs text-ink-muted font-mono tabular-nums">
+                                Nº {person.number} · {person.platoon}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0 font-mono tabular-nums">
                             {metrics.folgaBrancaDays === null ? (
-                              <span className="font-semibold text-olive">Nunca serviu</span>
+                              <span className="text-xs font-semibold text-olive">
+                                Nunca serviu
+                              </span>
                             ) : (
-                              <span className="font-semibold text-ink">
+                              <span className="text-sm font-bold text-ink">
                                 {metrics.folgaBrancaDays}d
                               </span>
                             )}
-                            {metrics.lastBrancaDate && (
-                              <span className="block text-[11px] text-ink-muted">
-                                Últ. {formatDateBR(metrics.lastBrancaDate)}
+                            <span className="block text-[10px] text-ink-muted">
+                              Folga Branca
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1.5 border-t border-line/60 text-[11px] font-mono tabular-nums">
+                          <span className="text-ink-muted">
+                            {metrics.lastBrancaDate
+                              ? `Últ. ${formatDateBR(metrics.lastBrancaDate)}`
+                              : 'Sem serviço anterior'}
+                          </span>
+                          {inIntersticio ? (
+                            <span className="text-alerta font-medium">
+                              Interstício · {metrics.minRestHours}h
+                            </span>
+                          ) : (
+                            <span className="text-ink-secondary">
+                              {metrics.minRestHours === null
+                                ? 'Livre'
+                                : formatRestDuration(metrics.minRestHours)}
+                            </span>
+                          )}
+                        </div>
+
+                        {personTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {personTags.map((tag) => (
+                              <ImpedimentTagBadge key={tag.id} tag={tag} compact />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Tablet & Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-xs text-ink-muted">
+                        <th className="py-2 pr-2 font-medium w-8">#</th>
+                        <th className="py-2 pr-3 font-medium">Militar</th>
+                        <th className="py-2 pr-3 font-medium text-right">Folga Branca</th>
+                        <th className="py-2 font-medium text-right">Interstício</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {brancaQueue.map(({ person, metrics }, idx) => {
+                        const inIntersticio =
+                          metrics.minRestHours !== null &&
+                          metrics.minRestHours < data.config.defaultIntersticioHours;
+                        const personTags = person.impedimentTagIds
+                          .map((id) => tagMap.get(id))
+                          .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+                        return (
+                          <tr key={person.id} className="hover:bg-canvas/70">
+                            <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <span className="font-medium text-ink">
+                                {person.rank} {person.warName}
                               </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                            {inIntersticio ? (
-                              <span className="text-alerta font-medium">
-                                Interstício · {metrics.minRestHours}h
+                              <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
+                                Nº {person.number} · {person.platoon}
                               </span>
-                            ) : (
-                              <span className="text-ink-secondary">
-                                {metrics.minRestHours === null
-                                  ? 'Livre'
-                                  : formatRestDuration(metrics.minRestHours)}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                              {personTags.length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {personTags.map((tag) => (
+                                    <ImpedimentTagBadge key={tag.id} tag={tag} compact />
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              {metrics.folgaBrancaDays === null ? (
+                                <span className="font-semibold text-olive">Nunca serviu</span>
+                              ) : (
+                                <span className="font-semibold text-ink">
+                                  {metrics.folgaBrancaDays}d
+                                </span>
+                              )}
+                              {metrics.lastBrancaDate && (
+                                <span className="block text-[11px] text-ink-muted">
+                                  Últ. {formatDateBR(metrics.lastBrancaDate)}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              {inIntersticio ? (
+                                <span className="text-alerta font-medium">
+                                  Interstício · {metrics.minRestHours}h
+                                </span>
+                              ) : (
+                                <span className="text-ink-secondary">
+                                  {metrics.minRestHours === null
+                                    ? 'Livre'
+                                    : formatRestDuration(metrics.minRestHours)}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
 
           {/* Escala Vermelha Queue */}
-          <div className="p-4 sm:p-5">
-            <div className="flex items-center justify-between mb-3">
-              <div>
+          <div className="p-4 sm:p-5 min-w-0">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="min-w-0">
                 <span className="text-sm font-display font-semibold text-vermelha">
                   Escala Vermelha
                 </span>
                 <p className="text-[11px] text-ink-muted">Finais de semana e feriados</p>
               </div>
-              <span className="text-xs font-mono text-ink-muted tabular-nums">
+              <span className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap shrink-0">
                 {vermelhaQueue.length} primeiros
               </span>
             </div>
@@ -693,79 +784,170 @@ export function DashboardView({
                 Nenhum militar apto encontrado para este filtro.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-line text-left text-xs text-ink-muted">
-                      <th className="py-2 pr-2 font-medium w-8">#</th>
-                      <th className="py-2 pr-3 font-medium">Militar</th>
-                      <th className="py-2 pr-3 font-medium text-right">Folga Vermelha</th>
-                      <th className="py-2 font-medium text-right">Interstício</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {vermelhaQueue.map(({ person, metrics }, idx) => {
-                      const inIntersticio =
-                        metrics.minRestHours !== null &&
-                        metrics.minRestHours < data.config.defaultIntersticioHours;
-                      return (
-                        <tr key={person.id} className="hover:bg-canvas/70">
-                          <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
-                            {idx + 1}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            <span className="font-medium text-ink">
-                              {person.rank} {person.warName}
+              <>
+                {/* Mobile Card List */}
+                <div className="md:hidden space-y-2.5">
+                  {vermelhaQueue.map(({ person, metrics }, idx) => {
+                    const inIntersticio =
+                      metrics.minRestHours !== null &&
+                      metrics.minRestHours < data.config.defaultIntersticioHours;
+                    const personTags = person.impedimentTagIds
+                      .map((id) => tagMap.get(id))
+                      .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+                    return (
+                      <div
+                        key={person.id}
+                        className="rounded-md border border-line bg-canvas/50 p-3 space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex items-start gap-2.5 min-w-0">
+                            <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded bg-surface border border-line font-mono text-xs font-semibold text-ink-muted tabular-nums">
+                              {idx + 1}
                             </span>
-                            <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
-                              Nº {person.number} · {person.platoon}
-                            </span>
-                          </td>
-                          <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                            <div className="min-w-0">
+                              <p className="text-sm font-semibold text-ink truncate">
+                                {person.rank} {person.warName}
+                              </p>
+                              <p className="text-xs text-ink-muted font-mono tabular-nums">
+                                Nº {person.number} · {person.platoon}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="text-right shrink-0 font-mono tabular-nums">
                             {metrics.folgaVermelhaDays === null ? (
-                              <span className="font-semibold text-vermelha">Nunca serviu</span>
+                              <span className="text-xs font-semibold text-vermelha">
+                                Nunca serviu
+                              </span>
                             ) : (
-                              <span className="font-semibold text-ink">
+                              <span className="text-sm font-bold text-ink">
                                 {metrics.folgaVermelhaDays}d
                               </span>
                             )}
-                            {metrics.lastVermelhaDate && (
-                              <span className="block text-[11px] text-ink-muted">
-                                Últ. {formatDateBR(metrics.lastVermelhaDate)}
+                            <span className="block text-[10px] text-ink-muted">
+                              Folga Vermelha
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-1.5 border-t border-line/60 text-[11px] font-mono tabular-nums">
+                          <span className="text-ink-muted">
+                            {metrics.lastVermelhaDate
+                              ? `Últ. ${formatDateBR(metrics.lastVermelhaDate)}`
+                              : 'Sem serviço anterior'}
+                          </span>
+                          {inIntersticio ? (
+                            <span className="text-alerta font-medium">
+                              Interstício · {metrics.minRestHours}h
+                            </span>
+                          ) : (
+                            <span className="text-ink-secondary">
+                              {metrics.minRestHours === null
+                                ? 'Livre'
+                                : formatRestDuration(metrics.minRestHours)}
+                            </span>
+                          )}
+                        </div>
+
+                        {personTags.length > 0 && (
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {personTags.map((tag) => (
+                              <ImpedimentTagBadge key={tag.id} tag={tag} compact />
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Tablet & Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-xs text-ink-muted">
+                        <th className="py-2 pr-2 font-medium w-8">#</th>
+                        <th className="py-2 pr-3 font-medium">Militar</th>
+                        <th className="py-2 pr-3 font-medium text-right">Folga Vermelha</th>
+                        <th className="py-2 font-medium text-right">Interstício</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {vermelhaQueue.map(({ person, metrics }, idx) => {
+                        const inIntersticio =
+                          metrics.minRestHours !== null &&
+                          metrics.minRestHours < data.config.defaultIntersticioHours;
+                        const personTags = person.impedimentTagIds
+                          .map((id) => tagMap.get(id))
+                          .filter((t): t is NonNullable<typeof t> => Boolean(t));
+
+                        return (
+                          <tr key={person.id} className="hover:bg-canvas/70">
+                            <td className="py-2.5 pr-2 font-mono text-xs text-ink-muted tabular-nums">
+                              {idx + 1}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <span className="font-medium text-ink">
+                                {person.rank} {person.warName}
                               </span>
-                            )}
-                          </td>
-                          <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                            {inIntersticio ? (
-                              <span className="text-alerta font-medium">
-                                Interstício · {metrics.minRestHours}h
+                              <span className="ml-2 text-xs text-ink-muted font-mono tabular-nums">
+                                Nº {person.number} · {person.platoon}
                               </span>
-                            ) : (
-                              <span className="text-ink-secondary">
-                                {metrics.minRestHours === null
-                                  ? 'Livre'
-                                  : formatRestDuration(metrics.minRestHours)}
-                              </span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                              {personTags.length > 0 && (
+                                <div className="mt-1 flex flex-wrap gap-1">
+                                  {personTags.map((tag) => (
+                                    <ImpedimentTagBadge key={tag.id} tag={tag} compact />
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="py-2.5 pr-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              {metrics.folgaVermelhaDays === null ? (
+                                <span className="font-semibold text-vermelha">Nunca serviu</span>
+                              ) : (
+                                <span className="font-semibold text-ink">
+                                  {metrics.folgaVermelhaDays}d
+                                </span>
+                              )}
+                              {metrics.lastVermelhaDate && (
+                                <span className="block text-[11px] text-ink-muted">
+                                  Últ. {formatDateBR(metrics.lastVermelhaDate)}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              {inIntersticio ? (
+                                <span className="text-alerta font-medium">
+                                  Interstício · {metrics.minRestHours}h
+                                </span>
+                              ) : (
+                                <span className="text-ink-secondary">
+                                  {metrics.minRestHours === null
+                                    ? 'Livre'
+                                    : formatRestDuration(metrics.minRestHours)}
+                                </span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         </div>
       </div>
 
       {/* Bottom 2-column split: Currently Inapto with tags + Latest Saved Roster */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 items-stretch">
         {/* Inaptos / Impedimentos */}
-        <section className="bg-surface border border-line rounded-md flex flex-col">
+        <section className="bg-surface border border-line rounded-md flex flex-col min-w-0">
           <div className="px-4 sm:px-5 py-4 border-b border-line flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <UserX className="h-4 w-4 text-vermelha shrink-0" />
                 <h2 className="text-sm font-display font-semibold text-ink">
                   Militares Impedidos
@@ -781,7 +963,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('personnel')}
-              className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+              className="inline-flex items-center min-h-[40px] lg:min-h-0 px-2.5 py-1.5 lg:px-0 lg:py-0 rounded-md lg:rounded-none border border-line lg:border-0 bg-canvas/50 lg:bg-transparent text-xs font-medium text-olive hover:underline whitespace-nowrap shrink-0"
             >
               Ver todos
             </button>
@@ -807,9 +989,9 @@ export function DashboardView({
 
                   return (
                     <li key={person.id} className="py-3 first:pt-0 last:pb-0">
-                      <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col sm:flex-row md:flex-col xl:flex-row sm:items-start justify-between gap-2.5">
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink">
+                          <p className="text-sm font-medium text-ink break-words">
                             {person.rank} {person.warName}{' '}
                             <span className="text-xs text-ink-muted font-mono tabular-nums font-normal">
                               · Nº {person.number} · {person.platoon}
@@ -837,7 +1019,7 @@ export function DashboardView({
                             )}
                           </div>
                           {readiness.mode === 'partial' && (
-                            <p className="mt-1 text-[11px] text-ink-secondary">
+                            <p className="mt-1 text-[11px] text-ink-secondary break-words">
                               <span className="text-olive font-medium">
                                 Apto: {readiness.allowedPosts.join(', ')}
                               </span>
@@ -852,7 +1034,7 @@ export function DashboardView({
                             </p>
                           )}
                           {person.impedimentNote && (
-                            <p className="mt-1 text-xs text-ink-secondary">
+                            <p className="mt-1 text-xs text-ink-secondary break-words">
                               {person.impedimentNote}
                             </p>
                           )}
@@ -861,7 +1043,7 @@ export function DashboardView({
                         <button
                           type="button"
                           onClick={() => onMarkApto(person.id)}
-                          className="px-2.5 py-1 text-xs font-medium border border-line rounded text-ink-secondary hover:text-olive hover:border-olive transition-colors whitespace-nowrap shrink-0"
+                          className="inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line rounded-md text-ink-secondary hover:text-olive hover:border-olive transition-colors whitespace-nowrap shrink-0 self-start"
                         >
                           Tornar Apto
                         </button>
@@ -875,9 +1057,9 @@ export function DashboardView({
         </section>
 
         {/* Latest Confirmed Roster */}
-        <section className="bg-surface border border-line rounded-md flex flex-col">
+        <section className="bg-surface border border-line rounded-md flex flex-col min-w-0">
           <div className="px-4 sm:px-5 py-4 border-b border-line flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="h-4 w-4 text-olive shrink-0" />
                 <h2 className="text-sm font-display font-semibold text-ink">
@@ -891,7 +1073,7 @@ export function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="text-xs font-medium text-olive hover:underline whitespace-nowrap"
+              className="inline-flex items-center min-h-[40px] lg:min-h-0 px-2.5 py-1.5 lg:px-0 lg:py-0 rounded-md lg:rounded-none border border-line lg:border-0 bg-canvas/50 lg:bg-transparent text-xs font-medium text-olive hover:underline whitespace-nowrap shrink-0"
             >
               Ver histórico
             </button>
@@ -908,7 +1090,7 @@ export function DashboardView({
                 <button
                   type="button"
                   onClick={() => onOpenBuilderForDate(today)}
-                  className="mt-4 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors"
+                  className="mt-4 inline-flex items-center justify-center px-4 py-2 min-h-[42px] lg:min-h-0 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors"
                 >
                   Montar Primeira Escala
                 </button>
@@ -916,11 +1098,11 @@ export function DashboardView({
             ) : (
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-line">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink font-mono tabular-nums">
                       {formatDateBR(latestRoster.date)}
                     </p>
-                    <p className="text-xs text-ink-secondary mt-0.5">
+                    <p className="text-xs text-ink-secondary mt-0.5 break-words">
                       <span
                         className={
                           latestRoster.scaleType === 'vermelha'
@@ -941,7 +1123,7 @@ export function DashboardView({
                   <button
                     type="button"
                     onClick={() => onOpenBuilderForDate(latestRoster.date)}
-                    className="px-2.5 py-1 text-xs font-medium border border-line rounded text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
+                    className="inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line rounded-md text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0"
                   >
                     Editar Escala
                   </button>
@@ -959,8 +1141,10 @@ export function DashboardView({
                         key={post.id}
                         className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 text-xs py-1.5 border-b border-line/60 last:border-b-0"
                       >
-                        <span className="font-semibold text-ink shrink-0">{post.name}</span>
-                        <span className="text-ink-secondary sm:text-right">
+                        <span className="font-semibold text-ink min-w-0 break-words sm:max-w-[52%]">
+                          {post.name}
+                        </span>
+                        <span className="text-ink-secondary sm:text-right min-w-0 break-words">
                           {assignedNames.length > 0
                             ? assignedNames.join(', ')
                             : 'Sem militar escalado'}

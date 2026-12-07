@@ -221,10 +221,10 @@ export function HistoryView({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-line">
-        <div>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-line">
+        <div className="min-w-0">
           <p className="text-xs text-ink-muted font-mono tabular-nums">
             {data.rosters.length}{' '}
             {data.rosters.length === 1 ? 'escala confirmada' : 'escalas confirmadas'} no arquivo local
@@ -237,22 +237,23 @@ export function HistoryView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center p-1 bg-surface-muted rounded-md border border-line shrink-0">
+        <div className="grid grid-cols-3 sm:inline-flex items-center p-1 bg-surface-muted rounded-md border border-line w-full sm:w-auto shrink-0 gap-1 sm:gap-0">
           <button
             type="button"
             onClick={() => setActiveTab('rosters')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+            className={`min-h-[42px] lg:min-h-[34px] px-2 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors inline-flex items-center justify-center min-w-0 whitespace-nowrap ${
               activeTab === 'rosters'
                 ? 'bg-surface text-ink shadow-xs'
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            Escalas Confirmadas
+            <span className="sm:hidden">Escalas</span>
+            <span className="hidden sm:inline">Escalas Confirmadas</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('by_post')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+            className={`min-h-[42px] lg:min-h-[34px] px-2 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors inline-flex items-center justify-center min-w-0 whitespace-nowrap ${
               activeTab === 'by_post'
                 ? 'bg-surface text-ink shadow-xs'
                 : 'text-ink-secondary hover:text-ink'
@@ -263,22 +264,23 @@ export function HistoryView({
           <button
             type="button"
             onClick={() => setActiveTab('equity')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+            className={`min-h-[42px] lg:min-h-[34px] px-2 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors inline-flex items-center justify-center gap-1.5 min-w-0 whitespace-nowrap ${
               activeTab === 'equity'
                 ? 'bg-surface text-ink shadow-xs'
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            <BarChart3 className="h-3.5 w-3.5" />
-            <span>Balanço da Escala</span>
+            <BarChart3 className="h-3.5 w-3.5 shrink-0" />
+            <span className="sm:hidden">Balanço</span>
+            <span className="hidden sm:inline">Balanço da Escala</span>
           </button>
         </div>
       </div>
 
       {/* Filter bar */}
-      <div className="bg-surface border border-line rounded-md p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+      <div className="bg-surface border border-line rounded-md p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="relative w-full md:max-w-sm">
+          <Search className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
@@ -288,16 +290,16 @@ export function HistoryView({
                 ? 'Buscar por militar, posto ou data...'
                 : 'Buscar militar por nome, número ou graduação...'
             }
-            className="w-full pl-9 pr-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+            className="w-full min-h-[42px] lg:min-h-[38px] pl-9 pr-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 w-full lg:w-auto">
           {activeTab === 'rosters' && (
             <select
               value={scaleFilter}
               onChange={(e) => setScaleFilter(e.target.value as 'all' | 'branca' | 'vermelha')}
-              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+              className="w-full sm:w-auto min-h-[42px] lg:min-h-[38px] text-base sm:text-sm bg-surface border border-line rounded-md px-3 py-2 text-ink focus:outline-none focus:border-olive"
             >
               <option value="all">Todas as escalas</option>
               <option value="branca">Somente Escala Branca</option>
@@ -309,7 +311,7 @@ export function HistoryView({
             <select
               value={postFilter}
               onChange={(e) => setPostFilter(e.target.value)}
-              className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+              className="w-full sm:w-auto min-h-[42px] lg:min-h-[38px] text-base sm:text-sm bg-surface border border-line rounded-md px-3 py-2 text-ink focus:outline-none focus:border-olive"
             >
               <option value="ALL">Todos os postos</option>
               {allPostNames.map((name) => (
@@ -322,12 +324,12 @@ export function HistoryView({
 
           {activeTab === 'equity' && (
             <>
-              <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 min-h-[40px] lg:min-h-0 text-xs text-ink-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={excludeInaptoFromAvg}
                   onChange={(e) => setExcludeInaptoFromAvg(e.target.checked)}
-                  className="rounded border-line-strong text-olive focus:ring-olive"
+                  className="h-4 w-4 rounded border-line-strong text-olive focus:ring-olive shrink-0"
                 />
                 <span>Desconsiderar inaptos na média</span>
               </label>
@@ -335,7 +337,7 @@ export function HistoryView({
               <select
                 value={equityPeriod}
                 onChange={(e) => setEquityPeriod(e.target.value as EquityPeriod)}
-                className="text-xs bg-surface border border-line rounded-md px-2.5 py-2 text-ink focus:outline-none focus:border-olive"
+                className="w-full sm:w-auto min-h-[42px] lg:min-h-[38px] text-base sm:text-sm bg-surface border border-line rounded-md px-3 py-2 text-ink focus:outline-none focus:border-olive"
               >
                 <option value="all">Todo o período registrado</option>
                 <option value="30d">Últimos 30 dias</option>
@@ -351,7 +353,7 @@ export function HistoryView({
       {activeTab === 'rosters' && (
         <div className="space-y-4">
           {filteredRosters.length === 0 ? (
-            <div className="bg-surface border border-line rounded-md p-10 text-center">
+            <div className="bg-surface border border-line rounded-md p-8 sm:p-10 text-center">
               <Calendar className="h-7 w-7 text-ink-muted mx-auto mb-2" />
               <p className="text-sm font-medium text-ink">Nenhuma escala encontrada</p>
               <p className="text-xs text-ink-muted mt-1">
@@ -371,8 +373,8 @@ export function HistoryView({
                   key={roster.id}
                   className="bg-surface border border-line rounded-md overflow-hidden"
                 >
-                  <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div>
+                  <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                         <h2 className="text-sm font-display font-bold text-ink font-mono tabular-nums">
                           {formatDateBR(roster.date)}
@@ -399,38 +401,38 @@ export function HistoryView({
                       </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto shrink-0">
                       <button
                         type="button"
                         onClick={() => handleCopyRosterWhatsApp(roster)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded-md transition-colors whitespace-nowrap"
                         title="Copiar escala para WhatsApp"
                       >
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-3.5 w-3.5 shrink-0" />
                         <span>WhatsApp</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setExportingRoster(roster)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded-md transition-colors whitespace-nowrap"
                         title="Exportar Aditamento em Word ou PDF"
                       >
-                        <FileText className="h-3.5 w-3.5" />
+                        <FileText className="h-3.5 w-3.5 shrink-0" />
                         <span>Aditamento</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => onEditRoster(roster.date)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line bg-surface text-ink hover:border-olive hover:text-olive rounded-md transition-colors whitespace-nowrap"
                       >
-                        <Pencil className="h-3.5 w-3.5" />
+                        <Pencil className="h-3.5 w-3.5 shrink-0" />
                         <span>Editar</span>
                       </button>
 
                       {confirmDeleteDate === roster.date ? (
-                        <div className="inline-flex items-center gap-1">
+                        <div className="col-span-2 sm:col-span-1 inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
@@ -440,14 +442,14 @@ export function HistoryView({
                                 `Escala de ${formatDateBR(roster.date)} removida. Folgas recalculadas.`
                               );
                             }}
-                            className="px-2.5 py-1.5 text-xs font-medium bg-vermelha text-white rounded"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium bg-vermelha text-white rounded-md whitespace-nowrap"
                           >
                             Confirmar
                           </button>
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteDate(null)}
-                            className="px-2 py-1.5 text-xs text-ink-muted hover:text-ink"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs border border-line bg-surface rounded-md text-ink-secondary hover:text-ink whitespace-nowrap"
                           >
                             Cancelar
                           </button>
@@ -456,11 +458,12 @@ export function HistoryView({
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteDate(roster.date)}
-                          className="p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
+                          className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-2 min-h-[40px] sm:min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] border border-line sm:border-transparent bg-surface sm:bg-transparent text-xs font-medium text-ink-secondary sm:text-ink-muted hover:text-vermelha hover:border-vermelha-line rounded-md transition-colors whitespace-nowrap"
                           title="Excluir escala do histórico"
                           aria-label={`Excluir escala de ${formatDateBR(roster.date)}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4 shrink-0" />
+                          <span className="sm:hidden">Excluir</span>
                         </button>
                       )}
                     </div>
@@ -476,15 +479,15 @@ export function HistoryView({
                         return (
                           <div
                             key={post.id}
-                            className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 text-xs"
+                            className="py-2.5 flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 sm:gap-3 text-xs"
                           >
-                            <span className="font-semibold text-ink shrink-0">
+                            <span className="font-semibold text-ink min-w-0 break-words sm:max-w-[45%]">
                               {post.name}{' '}
                               <span className="font-mono font-normal text-ink-muted">
                                 · {post.slots.length} {post.slots.length === 1 ? 'vaga' : 'vagas'}
                               </span>
                             </span>
-                            <div className="flex flex-wrap sm:justify-end gap-x-3 gap-y-1 text-ink-secondary">
+                            <div className="flex flex-wrap sm:justify-end gap-x-3 gap-y-1 text-ink-secondary min-w-0">
                               {members.map((m, idx) =>
                                 m ? (
                                   <span key={`${post.id}-${idx}`} className="text-ink">
@@ -509,7 +512,7 @@ export function HistoryView({
                   {roster.swaps && roster.swaps.length > 0 && (
                     <div className="px-4 sm:px-5 py-2.5 bg-canvas/35 border-t border-line text-xs space-y-1">
                       <div className="flex items-center gap-1.5 font-semibold text-ink">
-                        <ArrowLeftRight className="h-3.5 w-3.5 text-olive" />
+                        <ArrowLeftRight className="h-3.5 w-3.5 text-olive shrink-0" />
                         <span>Permutas e Substituições</span>
                         <span className="px-1.5 py-0.5 rounded bg-surface-muted text-ink-secondary text-[11px] font-mono tabular-nums">
                           {roster.swaps.length}
@@ -519,7 +522,7 @@ export function HistoryView({
                         const orig = personMap.get(sw.originalMilitaryId);
                         const repl = personMap.get(sw.replacementMilitaryId);
                         return (
-                          <p key={sw.id} className="text-ink-secondary">
+                          <p key={sw.id} className="text-ink-secondary break-words">
                             • <strong>{sw.type === 'permuta' ? 'Permuta' : 'Substituição'}</strong> · {sw.postName}:{' '}
                             {orig ? `${orig.number} ${orig.warName}` : sw.originalMilitaryId} →{' '}
                             <strong className="text-ink">
@@ -533,7 +536,7 @@ export function HistoryView({
                   )}
 
                   {roster.notes && (
-                    <div className="px-4 sm:px-5 py-2.5 bg-canvas/50 border-t border-line text-xs text-ink-secondary">
+                    <div className="px-4 sm:px-5 py-2.5 bg-canvas/50 border-t border-line text-xs text-ink-secondary break-words">
                       <strong>Observações:</strong> {roster.notes}
                     </div>
                   )}
@@ -548,7 +551,7 @@ export function HistoryView({
       {activeTab === 'by_post' && (
         <div className="bg-surface border border-line rounded-md overflow-hidden">
           <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex items-start justify-between gap-2">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-sm font-display font-semibold text-ink">
                 {postFilter === 'ALL'
                   ? 'Serviços por Militar'
@@ -558,58 +561,61 @@ export function HistoryView({
                 Total de serviços cumpridos e detalhamento por posto de cada militar.
               </p>
             </div>
-            <span className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap">
+            <span className="text-xs font-mono text-ink-muted tabular-nums whitespace-nowrap shrink-0">
               {postLedgerRows.length} {postLedgerRows.length === 1 ? 'militar' : 'militares'}
             </span>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-xs text-ink-muted">
-                  <th className="px-4 py-3 font-medium">Militar</th>
-                  <th className="px-4 py-3 font-medium text-right">
-                    {postFilter === 'ALL' ? 'Total de Serviços' : `Vezes em ${postFilter}`}
-                  </th>
-                  <th className="px-4 py-3 font-medium text-right">Última Data</th>
-                  <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
-                  <th className="px-4 py-3 font-medium">Detalhamento por Posto</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
+          {postLedgerRows.length === 0 ? (
+            <div className="p-8 text-center text-sm text-ink-muted">
+              Nenhum militar encontrado para o filtro aplicado.
+            </div>
+          ) : (
+            <>
+              {/* Mobile Card List */}
+              <div className="md:hidden divide-y divide-line">
                 {postLedgerRows.map(({ person, metrics, countForSelected, lastDateForSelected }) => {
                   const postEntries = Object.entries(metrics?.postCounts || {}).sort(
                     (a, b) => b[1] - a[1]
                   );
 
                   return (
-                    <tr key={person.id} className="hover:bg-canvas/60">
-                      <td className="px-4 py-3 whitespace-nowrap">
-                        <span className="font-semibold text-ink">
-                          {person.rank} {person.warName}
+                    <div key={person.id} className="p-3.5 space-y-2.5">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-ink truncate">
+                            {person.rank} {person.warName}
+                          </p>
+                          <p className="text-xs font-mono text-ink-muted tabular-nums">
+                            Nº {person.number} · {person.platoon}
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p
+                            className={`font-mono text-sm font-bold tabular-nums ${
+                              countForSelected > 0 ? 'text-ink' : 'text-ink-muted'
+                            }`}
+                          >
+                            {countForSelected}x
+                          </p>
+                          <p className="text-[10px] text-ink-muted">
+                            {postFilter === 'ALL' ? 'Total serviços' : 'No posto'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs font-mono tabular-nums text-ink-secondary bg-canvas/60 border border-line/70 rounded px-2.5 py-1.5">
+                        <span>Última: {formatDateBR(lastDateForSelected)}</span>
+                        <span>
+                          <span className="text-ink font-medium">{metrics?.totalBranca || 0}B</span>
+                          <span className="mx-1 text-line-strong">/</span>
+                          <span className="text-vermelha font-medium">
+                            {metrics?.totalVermelha || 0}V
+                          </span>
                         </span>
-                        <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
-                          Nº {person.number} · {person.platoon}
-                        </span>
-                      </td>
+                      </div>
 
-                      <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums">
-                        <span className={countForSelected > 0 ? 'text-ink' : 'text-ink-muted'}>
-                          {countForSelected}x
-                        </span>
-                      </td>
-
-                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap">
-                        {formatDateBR(lastDateForSelected)}
-                      </td>
-
-                      <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                        <span className="text-ink">{metrics?.totalBranca || 0}B</span>
-                        <span className="mx-1 text-line-strong">/</span>
-                        <span className="text-vermelha">{metrics?.totalVermelha || 0}V</span>
-                      </td>
-
-                      <td className="px-4 py-3 text-xs text-ink-secondary">
+                      <div className="text-xs text-ink-secondary">
                         {postEntries.length === 0 ? (
                           <span className="text-ink-muted">Nenhum serviço registrado</span>
                         ) : (
@@ -617,27 +623,108 @@ export function HistoryView({
                             {postEntries.map(([pName, cnt]) => (
                               <span
                                 key={pName}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas border border-line whitespace-nowrap"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas border border-line max-w-full"
                               >
                                 <span
-                                  className={
+                                  className={`truncate ${
                                     postFilter === pName ? 'font-semibold text-olive' : 'text-ink'
-                                  }
+                                  }`}
                                 >
                                   {pName}
                                 </span>
-                                <span className="font-mono text-ink-muted">· {cnt}x</span>
+                                <span className="font-mono text-ink-muted shrink-0">· {cnt}x</span>
                               </span>
                             ))}
                           </div>
                         )}
-                      </td>
-                    </tr>
+                      </div>
+                    </div>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+
+              {/* Tablet & Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-line text-left text-xs text-ink-muted">
+                      <th className="px-4 py-3 font-medium">Militar</th>
+                      <th className="px-4 py-3 font-medium text-right">
+                        {postFilter === 'ALL' ? 'Total de Serviços' : `Vezes em ${postFilter}`}
+                      </th>
+                      <th className="px-4 py-3 font-medium text-right">Última Data</th>
+                      <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
+                      <th className="px-4 py-3 font-medium">Detalhamento por Posto</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {postLedgerRows.map(
+                      ({ person, metrics, countForSelected, lastDateForSelected }) => {
+                        const postEntries = Object.entries(metrics?.postCounts || {}).sort(
+                          (a, b) => b[1] - a[1]
+                        );
+
+                        return (
+                          <tr key={person.id} className="hover:bg-canvas/60">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="font-semibold text-ink">
+                                {person.rank} {person.warName}
+                              </span>
+                              <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
+                                Nº {person.number} · {person.platoon}
+                              </span>
+                            </td>
+
+                            <td className="px-4 py-3 text-right font-mono text-xs font-semibold tabular-nums">
+                              <span className={countForSelected > 0 ? 'text-ink' : 'text-ink-muted'}>
+                                {countForSelected}x
+                              </span>
+                            </td>
+
+                            <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-ink-secondary whitespace-nowrap">
+                              {formatDateBR(lastDateForSelected)}
+                            </td>
+
+                            <td className="px-4 py-3 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              <span className="text-ink">{metrics?.totalBranca || 0}B</span>
+                              <span className="mx-1 text-line-strong">/</span>
+                              <span className="text-vermelha">{metrics?.totalVermelha || 0}V</span>
+                            </td>
+
+                            <td className="px-4 py-3 text-xs text-ink-secondary">
+                              {postEntries.length === 0 ? (
+                                <span className="text-ink-muted">Nenhum serviço registrado</span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {postEntries.map(([pName, cnt]) => (
+                                    <span
+                                      key={pName}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas border border-line whitespace-nowrap"
+                                    >
+                                      <span
+                                        className={
+                                          postFilter === pName
+                                            ? 'font-semibold text-olive'
+                                            : 'text-ink'
+                                        }
+                                      >
+                                        {pName}
+                                      </span>
+                                      <span className="font-mono text-ink-muted">· {cnt}x</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      }
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
         </div>
       )}
 
@@ -645,7 +732,7 @@ export function HistoryView({
       {activeTab === 'equity' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-surface border border-line rounded-md p-4">
+            <div className="bg-surface border border-line rounded-md p-3.5 sm:p-4 min-w-0">
               <p className="text-xs font-medium text-ink-muted">Média da Subunidade</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.avg.toFixed(1)}
@@ -655,7 +742,7 @@ export function HistoryView({
                 {excludeInaptoFromAvg ? 'aptos' : 'ativos'}
               </p>
             </div>
-            <div className="bg-surface border border-line rounded-md p-4">
+            <div className="bg-surface border border-line rounded-md p-3.5 sm:p-4 min-w-0">
               <p className="text-xs font-medium text-ink-muted">Maior Carga</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.maxTotal}
@@ -664,7 +751,7 @@ export function HistoryView({
                 Maior quantidade de serviços no período
               </p>
             </div>
-            <div className="bg-surface border border-line rounded-md p-4">
+            <div className="bg-surface border border-line rounded-md p-3.5 sm:p-4 min-w-0">
               <p className="text-xs font-medium text-ink-muted">Menor Carga</p>
               <p className="text-2xl font-display font-bold font-mono tabular-nums text-ink mt-1">
                 {equityData.minTotal}
@@ -673,7 +760,7 @@ export function HistoryView({
                 Menor quantidade de serviços no período
               </p>
             </div>
-            <div className="bg-surface border border-line rounded-md p-4">
+            <div className="bg-surface border border-line rounded-md p-3.5 sm:p-4 min-w-0">
               <p className="text-xs font-medium text-ink-muted">Diferença de Carga</p>
               <p
                 className={`text-2xl font-display font-bold font-mono tabular-nums mt-1 ${
@@ -695,7 +782,7 @@ export function HistoryView({
 
           <div className="bg-surface border border-line rounded-md overflow-hidden">
             <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-wrap items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-sm font-display font-semibold text-ink">
                   Distribuição por Militar
                 </h2>
@@ -704,7 +791,7 @@ export function HistoryView({
                   {equityData.rosterCount === 1 ? 'escala no período' : 'escalas no período'} · Ordenado da maior para a menor carga, com barras proporcionais.
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[11px] text-ink-secondary">
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-ink-secondary shrink-0">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-xs bg-olive inline-block" />
                   Escala Branca
@@ -716,18 +803,14 @@ export function HistoryView({
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-line text-left text-xs text-ink-muted">
-                    <th className="px-4 py-3 font-medium">Militar</th>
-                    <th className="px-4 py-3 font-medium text-right">Total</th>
-                    <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
-                    <th className="px-4 py-3 font-medium w-64">Proporção</th>
-                    <th className="px-4 py-3 font-medium text-right">Situação</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
+            {equityData.rows.length === 0 ? (
+              <div className="p-8 text-center text-sm text-ink-muted">
+                Nenhum militar encontrado para o filtro aplicado.
+              </div>
+            ) : (
+              <>
+                {/* Mobile Card List */}
+                <div className="md:hidden divide-y divide-line">
                   {equityData.rows.map(({ person, branca, vermelha, total }) => {
                     const denom = Math.max(1, equityData.globalMax);
                     const brancaPct = (branca / denom) * 100;
@@ -748,24 +831,34 @@ export function HistoryView({
                     }
 
                     return (
-                      <tr key={person.id} className="hover:bg-canvas/60">
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className="font-semibold text-ink">
-                            {person.rank} {person.warName}
+                      <div key={person.id} className="p-3.5 space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-ink truncate">
+                              {person.rank} {person.warName}
+                            </p>
+                            <p className="text-xs font-mono text-ink-muted tabular-nums">
+                              Nº {person.number} · {person.platoon}
+                            </p>
+                          </div>
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium whitespace-nowrap shrink-0 ${badgeClass}`}
+                          >
+                            {badgeLabel}
                           </span>
-                          <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
-                            Nº {person.number}
-                          </span>
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-ink">
-                          {total}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
-                          <span className="text-ink">{branca}B</span>
-                          <span className="mx-1 text-line-strong">/</span>
-                          <span className="text-vermelha">{vermelha}V</span>
-                        </td>
-                        <td className="px-4 py-2.5">
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs font-mono tabular-nums">
+                            <span className="font-bold text-ink">
+                              {total} {total === 1 ? 'serviço' : 'serviços'}
+                            </span>
+                            <span>
+                              <span className="text-ink">{branca}B</span>
+                              <span className="mx-1 text-line-strong">/</span>
+                              <span className="text-vermelha">{vermelha}V</span>
+                            </span>
+                          </div>
                           <div className="h-2.5 w-full bg-surface-muted rounded-full overflow-hidden flex">
                             {brancaPct > 0 && (
                               <div
@@ -780,18 +873,93 @@ export function HistoryView({
                               />
                             )}
                           </div>
-                        </td>
-                        <td className="px-4 py-2.5 text-right whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${badgeClass}`}>
-                            {badgeLabel}
-                          </span>
-                        </td>
-                      </tr>
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </div>
+
+                {/* Tablet & Desktop Table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-line text-left text-xs text-ink-muted">
+                        <th className="px-4 py-3 font-medium">Militar</th>
+                        <th className="px-4 py-3 font-medium text-right">Total</th>
+                        <th className="px-4 py-3 font-medium text-right">Branca / Vermelha</th>
+                        <th className="px-4 py-3 font-medium w-40 lg:w-64">Proporção</th>
+                        <th className="px-4 py-3 font-medium text-right">Situação</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {equityData.rows.map(({ person, branca, vermelha, total }) => {
+                        const denom = Math.max(1, equityData.globalMax);
+                        const brancaPct = (branca / denom) * 100;
+                        const vermelhaPct = (vermelha / denom) * 100;
+                        const diffFromAvg = total - equityData.avg;
+
+                        let badgeLabel = 'Na média';
+                        let badgeClass = 'bg-surface-muted text-ink-secondary';
+                        if (person.status === 'inapto') {
+                          badgeLabel = 'Impedido';
+                          badgeClass = 'bg-vermelha-soft text-vermelha';
+                        } else if (equityData.maxTotal > 0 && diffFromAvg >= 1.5) {
+                          badgeLabel = 'Acima da média';
+                          badgeClass = 'bg-alerta-soft text-alerta';
+                        } else if (equityData.maxTotal > 0 && diffFromAvg <= -1.5) {
+                          badgeLabel = 'Mais folgado';
+                          badgeClass = 'bg-olive-soft text-olive';
+                        }
+
+                        return (
+                          <tr key={person.id} className="hover:bg-canvas/60">
+                            <td className="px-4 py-2.5 whitespace-nowrap">
+                              <span className="font-semibold text-ink">
+                                {person.rank} {person.warName}
+                              </span>
+                              <span className="ml-2 text-xs font-mono text-ink-muted tabular-nums">
+                                Nº {person.number}
+                              </span>
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-ink">
+                              {total}
+                            </td>
+                            <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap">
+                              <span className="text-ink">{branca}B</span>
+                              <span className="mx-1 text-line-strong">/</span>
+                              <span className="text-vermelha">{vermelha}V</span>
+                            </td>
+                            <td className="px-4 py-2.5">
+                              <div className="h-2.5 w-full bg-surface-muted rounded-full overflow-hidden flex">
+                                {brancaPct > 0 && (
+                                  <div
+                                    className="h-full bg-olive"
+                                    style={{ width: `${brancaPct}%` }}
+                                  />
+                                )}
+                                {vermelhaPct > 0 && (
+                                  <div
+                                    className="h-full bg-vermelha"
+                                    style={{ width: `${vermelhaPct}%` }}
+                                  />
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                              <span
+                                className={`px-2 py-0.5 rounded text-[11px] font-medium ${badgeClass}`}
+                              >
+                                {badgeLabel}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -263,6 +263,7 @@ export function useSargenteacaoStore() {
                   ...p,
                   status: nextStatus,
                   impedimentTagIds: nextTags,
+                  impedimentStartDate: nextStatus === 'inapto' ? p.impedimentStartDate : undefined,
                   returnDate: nextStatus === 'inapto' ? p.returnDate : undefined,
                 };
               }
@@ -275,6 +276,7 @@ export function useSargenteacaoStore() {
                   ...p,
                   status: 'apto',
                   impedimentTagIds: keptCustomTags,
+                  impedimentStartDate: undefined,
                   returnDate: undefined,
                 };
               }

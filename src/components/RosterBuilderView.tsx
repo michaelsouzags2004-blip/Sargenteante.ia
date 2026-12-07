@@ -190,6 +190,24 @@ export function RosterBuilderView({
     }
   }, [selectedDate, data.rosters, data.config.defaultIntersticioHours, data.config.holidays]);
 
+  useEffect(() => {
+    if ((!pickerTarget && !addPostOpen && !swapTarget) || exportModalOpen || weeklyModalOpen) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (swapTarget) {
+        setSwapTarget(null);
+      } else if (addPostOpen) {
+        setAddPostOpen(false);
+      } else if (pickerTarget) {
+        setPickerTarget(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [pickerTarget, addPostOpen, swapTarget, exportModalOpen, weeklyModalOpen]);
+
   const metricsMap = useMemo(
     () => computeAllMetrics(data.personnel, data.rosters, selectedDate, selectedDate),
     [data.personnel, data.rosters, selectedDate]
@@ -569,8 +587,8 @@ export function RosterBuilderView({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5 border-b border-line">
-        <div>
+      <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-4 pb-5 border-b border-line">
+        <div className="min-w-0">
           <p className="text-xs text-ink-muted font-mono tabular-nums">
             {savedRosterForDate
               ? `Escala confirmada no histórico${isDirty ? ' · Alterações não salvas' : ''}`
@@ -584,14 +602,14 @@ export function RosterBuilderView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full xl:w-auto shrink-0">
           {onSaveRostersBatch && (
             <button
               type="button"
               onClick={() => setWeeklyModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
+              className="col-span-2 sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] lg:min-h-[38px] text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
             >
-              <CalendarRange className="h-4 w-4" />
+              <CalendarRange className="h-4 w-4 shrink-0" />
               <span>Previsão Semanal</span>
             </button>
           )}
@@ -600,13 +618,13 @@ export function RosterBuilderView({
             type="button"
             onClick={handleCopyWhatsApp}
             disabled={posts.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] lg:min-h-[38px] text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             title="Copiar escala formatada para WhatsApp"
           >
             {whatsappCopied ? (
-              <Check className="h-4 w-4 text-olive" />
+              <Check className="h-4 w-4 text-olive shrink-0" />
             ) : (
-              <Copy className="h-4 w-4" />
+              <Copy className="h-4 w-4 shrink-0" />
             )}
             <span>{whatsappCopied ? 'Copiado!' : 'WhatsApp'}</span>
           </button>
@@ -615,10 +633,10 @@ export function RosterBuilderView({
             type="button"
             onClick={() => setExportModalOpen(true)}
             disabled={posts.length === 0}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] lg:min-h-[38px] text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:border-olive hover:text-olive disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
             title="Exportar Aditamento em Word ou PDF"
           >
-            <FileText className="h-4 w-4" />
+            <FileText className="h-4 w-4 shrink-0" />
             <span>Aditamento</span>
           </button>
 
@@ -626,9 +644,9 @@ export function RosterBuilderView({
             type="button"
             onClick={handleSave}
             disabled={posts.length === 0 || slotIssues.inaptoConflicts > 0}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="col-span-2 sm:w-auto order-first sm:order-last inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] lg:min-h-[38px] text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
-            <Save className="h-4 w-4" />
+            <Save className="h-4 w-4 shrink-0" />
             <span>{savedRosterForDate ? 'Atualizar Escala' : 'Confirmar Escala'}</span>
           </button>
         </div>
@@ -636,43 +654,43 @@ export function RosterBuilderView({
 
       {/* Control Bar: Date, Scale Type, Holiday, Interstício */}
       <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-4">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
           {/* Date Selector */}
-          <div className="lg:col-span-4 space-y-1.5">
+          <div className="md:col-span-6 xl:col-span-4 space-y-1.5 min-w-0">
             <label className="block text-xs font-medium text-ink-muted">Data do Serviço</label>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
               <button
                 type="button"
                 onClick={() => handleChangeDate(addDaysISO(selectedDate, -1))}
-                className="p-2 border border-line rounded-md text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors"
+                className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center shrink-0 border border-line rounded-md text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors"
                 aria-label="Dia anterior"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
-              <div className="relative flex-1">
+              <div className="relative flex-1 min-w-0">
                 <Calendar className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="date"
                   value={selectedDate}
                   onChange={(e) => handleChangeDate(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 min-h-[42px] pl-9 pr-2.5 sm:pr-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => handleChangeDate(addDaysISO(selectedDate, 1))}
-                className="p-2 border border-line rounded-md text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors"
+                className="min-h-[42px] min-w-[42px] inline-flex items-center justify-center shrink-0 border border-line rounded-md text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors"
                 aria-label="Próximo dia"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex items-center justify-between text-xs text-ink-secondary pt-0.5">
-              <span>{formatLongDateBR(selectedDate)}</span>
+            <div className="flex items-center justify-between gap-2 text-xs text-ink-secondary pt-0.5 min-w-0">
+              <span className="truncate">{formatLongDateBR(selectedDate)}</span>
               <button
                 type="button"
                 onClick={() => handleChangeDate(todayISO())}
-                className="text-olive hover:underline font-medium"
+                className="text-olive hover:underline font-medium shrink-0 py-1 px-2 -mr-2 min-h-[40px] lg:min-h-0 inline-flex items-center"
               >
                 Hoje
               </button>
@@ -680,15 +698,15 @@ export function RosterBuilderView({
           </div>
 
           {/* Scale Type & Holiday */}
-          <div className="lg:col-span-4 space-y-1.5">
+          <div className="md:col-span-6 xl:col-span-4 space-y-1.5 min-w-0">
             <label className="block text-xs font-medium text-ink-muted">
               Tipo de Escala
             </label>
-            <div className="flex items-center p-1 bg-surface-muted rounded-md border border-line">
+            <div className="flex items-center p-1 bg-surface-muted rounded-md border border-line gap-1">
               <button
                 type="button"
                 onClick={() => handleSetScaleType('branca')}
-                className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+                className={`flex-1 min-w-0 min-h-[42px] lg:min-h-[36px] px-2 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   scaleType === 'branca'
                     ? 'bg-surface text-ink shadow-xs border border-line'
                     : 'text-ink-secondary hover:text-ink'
@@ -699,7 +717,7 @@ export function RosterBuilderView({
               <button
                 type="button"
                 onClick={() => handleSetScaleType('vermelha')}
-                className={`flex-1 px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
+                className={`flex-1 min-w-0 min-h-[42px] lg:min-h-[36px] px-2 sm:px-3 py-1.5 text-xs font-semibold rounded transition-colors whitespace-nowrap ${
                   scaleType === 'vermelha'
                     ? 'bg-vermelha text-white shadow-xs'
                     : 'text-ink-secondary hover:text-vermelha'
@@ -708,13 +726,13 @@ export function RosterBuilderView({
                 Escala Vermelha
               </button>
             </div>
-            <div className="flex items-center gap-2 pt-0.5">
-              <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+              <label className="inline-flex items-center gap-2 text-xs text-ink-secondary cursor-pointer select-none min-h-[40px] lg:min-h-0 py-1">
                 <input
                   type="checkbox"
                   checked={isHoliday}
                   onChange={handleToggleHoliday}
-                  className="rounded border-line-strong text-vermelha focus:ring-vermelha"
+                  className="h-4 w-4 rounded border-line-strong text-vermelha focus:ring-vermelha"
                 />
                 <span>Marcar como feriado</span>
               </label>
@@ -734,17 +752,17 @@ export function RosterBuilderView({
                   setIsDirty(true);
                 }}
                 placeholder="Nome do feriado, ex.: Tiradentes"
-                className="w-full mt-1 px-2.5 py-1.5 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-vermelha"
+                className="w-full mt-1 px-3 py-2 min-h-[42px] lg:min-h-[36px] text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-vermelha"
               />
             )}
           </div>
 
           {/* Configurable Interstício */}
-          <div className="lg:col-span-4 space-y-1.5">
+          <div className="md:col-span-12 xl:col-span-4 space-y-1.5 min-w-0">
             <label className="block text-xs font-medium text-ink-muted">
               Interstício Mínimo
             </label>
-            <div className="flex items-center gap-1.5">
+            <div className="grid grid-cols-4 sm:flex sm:items-center gap-1.5">
               {[0, 24, 48, 72].map((hours) => (
                 <button
                   key={hours}
@@ -753,7 +771,7 @@ export function RosterBuilderView({
                     setIntersticioHours(hours);
                     setIsDirty(true);
                   }}
-                  className={`px-2.5 py-2 text-xs font-mono font-medium rounded-md border transition-colors whitespace-nowrap ${
+                  className={`min-h-[42px] lg:min-h-[38px] px-2.5 py-2 text-xs font-mono font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 ${
                     intersticioHours === hours
                       ? 'bg-olive text-white border-olive'
                       : 'bg-surface text-ink-secondary border-line hover:text-ink hover:bg-surface-muted'
@@ -762,7 +780,7 @@ export function RosterBuilderView({
                   {hours}h
                 </button>
               ))}
-              <div className="relative flex-1 min-w-[78px]">
+              <div className="relative col-span-4 sm:col-span-1 sm:flex-1 sm:min-w-[78px]">
                 <input
                   type="number"
                   min={0}
@@ -774,9 +792,9 @@ export function RosterBuilderView({
                     setIsDirty(true);
                   }}
                   aria-label="Horas de interstício personalizadas"
-                  className="w-full px-2.5 py-2 pr-6 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] lg:min-h-[38px] px-3 sm:px-2.5 py-2 pr-7 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-mono text-ink-muted">
+                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs sm:text-[11px] font-mono text-ink-muted">
                   h
                 </span>
               </div>
@@ -790,47 +808,47 @@ export function RosterBuilderView({
         </div>
 
         {/* Action Toolbar */}
-        <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="pt-4 border-t border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto">
             <button
               type="button"
               onClick={handleAutoBuild}
               disabled={posts.length === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 transition-colors whitespace-nowrap"
+              className="col-span-2 sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 min-h-[44px] lg:min-h-[38px] text-sm font-medium rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 transition-colors whitespace-nowrap"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 shrink-0" />
               <span>Escalar Automaticamente</span>
             </button>
 
             <button
               type="button"
               onClick={() => setAddPostOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 py-2 min-h-[42px] lg:min-h-[38px] text-xs sm:text-sm font-medium rounded-md border border-line bg-surface text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
               <span>Adicionar Posto</span>
             </button>
 
             <button
               type="button"
               onClick={handleLoadTemplatesForDay}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-line bg-surface text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
+              className="col-span-2 sm:w-auto order-4 sm:order-3 inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[42px] lg:min-h-[34px] text-xs font-medium rounded-md border border-line bg-surface text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors whitespace-nowrap"
             >
-              <RotateCcw className="h-3.5 w-3.5" />
+              <RotateCcw className="h-3.5 w-3.5 shrink-0" />
               <span>Restaurar Postos Padrão</span>
             </button>
 
             <button
               type="button"
               onClick={handleClearAllAssignments}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-md border border-line bg-surface text-ink-secondary hover:text-vermelha hover:border-vermelha-line transition-colors whitespace-nowrap"
+              className="order-3 sm:order-4 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-[42px] lg:min-h-[34px] text-xs font-medium rounded-md border border-line bg-surface text-ink-secondary hover:text-vermelha hover:border-vermelha-line transition-colors whitespace-nowrap"
             >
-              <Eraser className="h-3.5 w-3.5" />
+              <Eraser className="h-3.5 w-3.5 shrink-0" />
               <span>Limpar Vagas</span>
             </button>
           </div>
 
-          <div className="text-xs font-mono tabular-nums text-ink-secondary">
+          <div className="text-xs font-mono tabular-nums text-ink-secondary shrink-0">
             Preenchimento:{' '}
             <strong className={filledSlots === totalSlots && totalSlots > 0 ? 'text-olive' : 'text-ink'}>
               {filledSlots}/{totalSlots}
@@ -850,20 +868,20 @@ export function RosterBuilderView({
             <span>Alertas da Escala</span>
           </div>
           {slotIssues.inaptoConflicts > 0 && (
-            <p className="text-xs text-vermelha font-medium">
+            <p className="text-xs text-vermelha font-medium wrap-break-word">
               • Há {slotIssues.inaptoConflicts}{' '}
               {slotIssues.inaptoConflicts === 1 ? 'militar impedido' : 'militares impedidos'} nesta escala. Substitua antes de confirmar.
             </p>
           )}
           {slotIssues.intersticioViolations > 0 && (
-            <p className="text-xs text-alerta">
+            <p className="text-xs text-alerta wrap-break-word">
               • {slotIssues.intersticioViolations}{' '}
               {slotIssues.intersticioViolations === 1 ? 'vaga preenchida' : 'vagas preenchidas'}{' '}
               manualmente abaixo do interstício de {intersticioHours}h.
             </p>
           )}
           {autoWarnings.map((w, i) => (
-            <p key={i} className="text-xs text-ink-secondary">
+            <p key={i} className="text-xs text-ink-secondary wrap-break-word">
               • {w}
             </p>
           ))}
@@ -872,25 +890,25 @@ export function RosterBuilderView({
 
       {/* Dynamic Posts Grid */}
       {posts.length === 0 ? (
-        <div className="bg-surface border border-line rounded-md p-10 text-center">
+        <div className="bg-surface border border-line rounded-md p-6 sm:p-10 text-center">
           <p className="text-base font-display font-semibold text-ink">
             Nenhum posto adicionado para este dia
           </p>
           <p className="text-sm text-ink-secondary mt-1 max-w-md mx-auto">
             Adicione os postos necessários para {formatDateBR(selectedDate)} ou carregue os postos padrão configurados na subunidade.
           </p>
-          <div className="mt-5 flex items-center justify-center gap-3">
+          <div className="mt-5 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5 sm:gap-3">
             <button
               type="button"
               onClick={handleLoadTemplatesForDay}
-              className="px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors"
+              className="min-h-[42px] lg:min-h-0 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors"
             >
               Carregar Postos Padrão
             </button>
             <button
               type="button"
               onClick={() => setAddPostOpen(true)}
-              className="px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted transition-colors"
+              className="min-h-[42px] lg:min-h-0 px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted transition-colors"
             >
               Adicionar Posto Manualmente
             </button>
@@ -920,11 +938,13 @@ export function RosterBuilderView({
               >
                 {/* Post Header */}
                 <div className="px-4 sm:px-5 py-3.5 bg-canvas/70 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-sm font-display font-bold text-ink">{post.name}</h2>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                      <h2 className="text-sm font-display font-bold text-ink wrap-break-word">
+                        {post.name}
+                      </h2>
                       <span className="text-xs text-ink-muted">·</span>
-                      <span className="text-xs text-ink-secondary">
+                      <span className="text-xs text-ink-secondary wrap-break-word">
                         Graduações:{' '}
                         <strong className="font-medium text-ink">
                           {post.allowedRanks.join(', ')}
@@ -941,9 +961,9 @@ export function RosterBuilderView({
                             setEditPostNameDraft(post.name);
                           }
                         }}
-                        className="inline-flex items-center gap-1 text-xs text-olive hover:underline font-medium"
+                        className="inline-flex items-center gap-1.5 px-2 py-1 lg:px-1.5 lg:py-0.5 min-h-[40px] lg:min-h-[28px] text-xs text-olive hover:bg-olive-soft/70 hover:underline font-medium rounded transition-colors"
                       >
-                        <Pencil className="h-3 w-3" />
+                        <Pencil className="h-3 w-3 shrink-0" />
                         <span>{isEditingPost ? 'Concluir edição' : 'Editar posto'}</span>
                       </button>
                     </div>
@@ -957,24 +977,24 @@ export function RosterBuilderView({
                   </div>
 
                   {/* Slot count controls & remove post */}
-                  <div className="flex items-center gap-3 shrink-0">
-                    <div className="inline-flex items-center border border-line rounded-md bg-surface">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                    <div className="inline-flex items-center border border-line rounded-md bg-surface overflow-hidden">
                       <button
                         type="button"
                         onClick={() => handleAdjustSlotCount(post.id, -1)}
                         disabled={post.slots.length <= 1}
-                        className="p-1.5 text-ink-secondary hover:text-ink disabled:opacity-35 transition-colors"
+                        className="min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] inline-flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface-muted disabled:opacity-35 transition-colors"
                         aria-label="Reduzir quantidade de vagas"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="px-2.5 text-xs font-mono font-medium tabular-nums text-ink border-x border-line">
+                      <span className="px-2.5 min-h-[40px] lg:min-h-[32px] inline-flex items-center text-xs font-mono font-medium tabular-nums text-ink border-x border-line">
                         {post.slots.length} {post.slots.length === 1 ? 'vaga' : 'vagas'}
                       </span>
                       <button
                         type="button"
                         onClick={() => handleAdjustSlotCount(post.id, 1)}
-                        className="p-1.5 text-ink-secondary hover:text-ink transition-colors"
+                        className="min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] inline-flex items-center justify-center text-ink-secondary hover:text-ink hover:bg-surface-muted transition-colors"
                         aria-label="Aumentar quantidade de vagas"
                       >
                         <Plus className="h-3.5 w-3.5" />
@@ -984,7 +1004,7 @@ export function RosterBuilderView({
                     <button
                       type="button"
                       onClick={() => handleRemovePost(post.id)}
-                      className="p-1.5 text-ink-muted hover:text-vermelha transition-colors rounded"
+                      className="min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] inline-flex items-center justify-center text-ink-muted hover:text-vermelha hover:bg-vermelha-soft/60 border border-line sm:border-transparent hover:border-vermelha-line transition-colors rounded-md"
                       title="Remover posto deste dia"
                       aria-label={`Remover posto ${post.name}`}
                     >
@@ -997,7 +1017,7 @@ export function RosterBuilderView({
                 {isEditingPost && (
                   <div className="px-4 sm:px-5 py-3.5 bg-surface-muted/60 border-b border-line space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
-                      <div className="flex-1 max-w-sm">
+                      <div className="w-full sm:flex-1 sm:max-w-sm min-w-0">
                         <label className="block text-xs font-medium text-ink-secondary mb-1">
                           Nome do Posto
                         </label>
@@ -1012,7 +1032,7 @@ export function RosterBuilderView({
                               setEditingPostId(null);
                             }
                           }}
-                          className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                          className="w-full min-h-[42px] lg:min-h-[34px] px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                         />
                       </div>
                       <button
@@ -1021,7 +1041,7 @@ export function RosterBuilderView({
                           handleRenamePost(post.id, editPostNameDraft);
                           setEditingPostId(null);
                         }}
-                        className="px-3 py-1.5 text-xs font-medium bg-olive text-white rounded hover:bg-olive-hover whitespace-nowrap self-start sm:self-auto"
+                        className="w-full sm:w-auto min-h-[42px] lg:min-h-[34px] px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
                       >
                         Aplicar Nome
                       </button>
@@ -1038,7 +1058,7 @@ export function RosterBuilderView({
                             key={r.code}
                             type="button"
                             onClick={() => handleTogglePostRank(post.id, r.code)}
-                            className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors whitespace-nowrap ${
+                            className={`min-h-[40px] lg:min-h-[30px] px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
                               active
                                 ? 'bg-olive text-white border-olive'
                                 : 'bg-surface text-ink-secondary border-line hover:text-ink'
@@ -1075,7 +1095,7 @@ export function RosterBuilderView({
                     return (
                       <div
                         key={slot.id}
-                        className={`px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                        className={`px-4 sm:px-5 py-3.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                           isNowInapto
                             ? 'bg-vermelha-soft/60'
                             : hasIntersticioViolation
@@ -1083,28 +1103,28 @@ export function RosterBuilderView({
                             : 'hover:bg-canvas/50'
                         }`}
                       >
-                        <div className="flex items-start sm:items-center gap-3 min-w-0">
-                          <span className="font-mono text-xs text-ink-muted tabular-nums w-14 shrink-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
+                          <span className="font-mono text-xs text-ink-muted tabular-nums sm:w-14 shrink-0">
                             Vaga {String(idx + 1).padStart(2, '0')}
                           </span>
 
                           {person ? (
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                <span className="text-sm font-semibold text-ink">
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                                <span className="text-sm font-semibold text-ink wrap-break-word">
                                   {person.rank} {person.warName}
                                 </span>
                                 <span className="text-xs font-mono text-ink-muted tabular-nums">
                                   Nº {person.number} · {person.platoon}
                                 </span>
                                 {slot.manualOverride && (
-                                  <span className="text-xs text-ink-muted">
+                                  <span className="text-xs text-ink-muted wrap-break-word">
                                     · {slot.overrideReason || 'Manual'}
                                   </span>
                                 )}
                               </div>
 
-                              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-secondary font-mono tabular-nums">
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-secondary font-mono tabular-nums min-w-0">
                                 <span>
                                   Folga {scaleType === 'vermelha' ? 'Vermelha' : 'Branca'}:{' '}
                                   <strong className="text-ink">
@@ -1121,7 +1141,7 @@ export function RosterBuilderView({
                                 {hasIntersticioViolation && m && (
                                   <>
                                     <span className="text-line-strong">·</span>
-                                    <span className="text-alerta font-semibold">
+                                    <span className="text-alerta font-semibold wrap-break-word">
                                       Interstício insuficiente: {m.minRestHours}h · últ. {formatDateBR(m.closestDutyDate)}
                                     </span>
                                   </>
@@ -1129,7 +1149,7 @@ export function RosterBuilderView({
                                 {isNowInapto && (
                                   <>
                                     <span className="text-line-strong">·</span>
-                                    <span className="text-vermelha font-semibold">
+                                    <span className="text-vermelha font-semibold wrap-break-word">
                                       Militar impedido — substituir
                                     </span>
                                   </>
@@ -1137,13 +1157,13 @@ export function RosterBuilderView({
                               </div>
                             </div>
                           ) : (
-                            <span className="text-sm text-ink-muted italic">
+                            <span className="text-sm text-ink-muted italic min-w-0">
                               Vaga em aberto — selecione um militar ou use Escalar Automaticamente
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5 shrink-0 pl-14 sm:pl-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto">
                           {person && (
                             <button
                               type="button"
@@ -1158,10 +1178,10 @@ export function RosterBuilderView({
                                 setSwapReplacementId('');
                                 setSwapReason('');
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line bg-surface text-ink-secondary hover:border-olive hover:text-olive rounded transition-colors whitespace-nowrap"
+                              className="min-h-[40px] lg:min-h-[32px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line bg-surface text-ink-secondary hover:border-olive hover:text-olive rounded-md transition-colors whitespace-nowrap"
                               title="Registrar Permuta ou Substituição"
                             >
-                              <ArrowLeftRight className="h-3.5 w-3.5" />
+                              <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
                               <span>Permuta</span>
                             </button>
                           )}
@@ -1172,9 +1192,9 @@ export function RosterBuilderView({
                               setPickerTarget({ postId: post.id, slotId: slot.id });
                               setPickerSearch('');
                             }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line bg-surface text-ink rounded hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
+                            className="min-h-[40px] lg:min-h-[32px] flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line bg-surface text-ink rounded-md hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
                           >
-                            <UserPlus className="h-3.5 w-3.5" />
+                            <UserPlus className="h-3.5 w-3.5 shrink-0" />
                             <span>{person ? 'Trocar' : 'Escalar'}</span>
                           </button>
 
@@ -1182,7 +1202,7 @@ export function RosterBuilderView({
                             <button
                               type="button"
                               onClick={() => handleAssignSlot(post.id, slot.id, null)}
-                              className="p-1.5 text-ink-muted hover:text-vermelha transition-colors rounded"
+                              className="min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] inline-flex items-center justify-center text-ink-muted hover:text-vermelha hover:bg-vermelha-soft/60 border border-line sm:border-transparent hover:border-vermelha-line transition-colors rounded-md shrink-0"
                               aria-label="Limpar vaga"
                               title="Desocupar vaga"
                             >
@@ -1205,7 +1225,7 @@ export function RosterBuilderView({
         <div className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold text-ink">
-              <ArrowLeftRight className="h-3.5 w-3.5 text-olive" />
+              <ArrowLeftRight className="h-3.5 w-3.5 text-olive shrink-0" />
               <span>Permutas e Substituições</span>
               <span className="px-1.5 py-0.5 rounded bg-surface-muted text-ink-secondary text-[11px] font-mono tabular-nums">
                 {swaps.length}
@@ -1219,9 +1239,9 @@ export function RosterBuilderView({
               return (
                 <div
                   key={sw.id}
-                  className="py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 flex-1 wrap-break-word">
                     <span
                       className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
                         sw.type === 'permuta'
@@ -1246,7 +1266,7 @@ export function RosterBuilderView({
                       setSwaps((prev) => prev.filter((item) => item.id !== sw.id));
                       setIsDirty(true);
                     }}
-                    className="text-[11px] text-ink-muted hover:text-vermelha self-start sm:self-auto"
+                    className="min-h-[40px] lg:min-h-0 px-3 py-1.5 lg:px-0 lg:py-0 rounded-md lg:rounded-none border border-line lg:border-0 text-xs lg:text-[11px] text-ink-muted hover:text-vermelha self-start sm:self-auto shrink-0 inline-flex items-center"
                   >
                     Remover registro
                   </button>
@@ -1277,17 +1297,26 @@ export function RosterBuilderView({
             setIsDirty(true);
           }}
           placeholder="Ex.: Passagem de serviço às 07:00h no pátio da Companhia. Armamento conferido na reserva."
-          className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+          className="w-full px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
         />
       </div>
 
       {/* Modal: Candidate Picker for Slot */}
       {pickerTarget && pickerPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45">
-          <div className="bg-surface border border-line rounded-md w-full max-w-2xl max-h-[85vh] flex flex-col shadow-xl">
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-display font-bold text-ink">
+        <div
+          className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setPickerTarget(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full sm:max-w-2xl max-h-[92dvh] sm:max-h-[90dvh] rounded-t-2xl sm:rounded-lg bg-surface border border-line shadow-xl flex flex-col overflow-hidden"
+          >
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex items-start sm:items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0 flex-1">
+                <h3 className="text-base font-display font-bold text-ink wrap-break-word">
                   Selecionar Militar — {pickerPost.name}
                 </h3>
                 <p className="text-xs text-ink-secondary mt-0.5">
@@ -1301,28 +1330,28 @@ export function RosterBuilderView({
               <button
                 type="button"
                 onClick={() => setPickerTarget(null)}
-                className="p-1.5 text-ink-muted hover:text-ink rounded"
+                className="h-10 w-10 shrink-0 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors"
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="px-5 py-3 border-b border-line bg-canvas/60">
+            <div className="px-4 sm:px-5 py-3 border-b border-line bg-canvas/60 shrink-0">
               <div className="relative">
-                <Search className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="h-4 w-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={pickerSearch}
                   onChange={(e) => setPickerSearch(e.target.value)}
                   placeholder="Buscar por nome de guerra, número ou pelotão..."
                   autoFocus
-                  className="w-full pl-9 pr-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] lg:min-h-[38px] pl-9 pr-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
 
-            <div className="overflow-y-auto flex-1 divide-y divide-line">
+            <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-line">
               {pickerCandidates.length === 0 ? (
                 <p className="p-8 text-center text-sm text-ink-muted">
                   Nenhum militar cadastrado nas graduações elegíveis: {pickerPost.allowedRanks.join(', ')}.
@@ -1340,7 +1369,7 @@ export function RosterBuilderView({
                   return (
                     <div
                       key={cand.person.id}
-                      className={`px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                      className={`px-4 sm:px-5 py-3.5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                         cand.category === 'inapto_blocked'
                           ? 'bg-vermelha-soft/40 opacity-80'
                           : cand.category === 'intersticio_blocked'
@@ -1350,9 +1379,9 @@ export function RosterBuilderView({
                           : 'hover:bg-canvas/70'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2">
-                          <span className="text-sm font-semibold text-ink">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                          <span className="text-sm font-semibold text-ink wrap-break-word">
                             {cand.person.rank} {cand.person.warName}
                           </span>
                           <span className="text-xs font-mono text-ink-muted tabular-nums">
@@ -1360,7 +1389,7 @@ export function RosterBuilderView({
                           </span>
                         </div>
 
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono tabular-nums text-ink-secondary">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-mono tabular-nums text-ink-secondary min-w-0">
                           <span>
                             Folga {scaleType === 'vermelha' ? 'Verm.' : 'Branca'}:{' '}
                             <strong className="text-ink">
@@ -1378,30 +1407,30 @@ export function RosterBuilderView({
                             </span>
                           )}
                           {cand.category === 'intersticio_blocked' && (
-                            <span className="text-alerta font-semibold">
+                            <span className="text-alerta font-semibold wrap-break-word">
                               Interstício insuficiente: {cand.restHoursAvailable}h · serviço em{' '}
                               {formatDateBR(cand.closestConflictDate)}
                             </span>
                           )}
                           {cand.category === 'already_assigned' && (
-                            <span className="text-ink-muted font-medium">
+                            <span className="text-ink-muted font-medium wrap-break-word">
                               Já escalado em: {cand.assignedPostName}
                             </span>
                           )}
                           {cand.category === 'inapto_blocked' && (
-                            <span className="text-vermelha font-semibold">
+                            <span className="text-vermelha font-semibold wrap-break-word">
                               Inapto para {pickerPost.name}
                             </span>
                           )}
                         </div>
 
                         {tags.length > 0 && (
-                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 min-w-0">
                             {tags.map((t) => (
                               <ImpedimentTagBadge key={t.id} tag={t} compact />
                             ))}
                             {cand.category !== 'inapto_blocked' && (
-                              <span className="text-[11px] font-medium text-olive">
+                              <span className="text-[11px] font-medium text-olive wrap-break-word">
                                 · Apto para {pickerPost.name}
                               </span>
                             )}
@@ -1414,16 +1443,16 @@ export function RosterBuilderView({
                         )}
                       </div>
 
-                      <div className="shrink-0">
+                      <div className="w-full sm:w-auto shrink-0">
                         {cand.category === 'eligible' && (
                           <button
                             type="button"
                             onClick={() =>
                               handleAssignSlot(pickerTarget.postId, pickerTarget.slotId, cand.person.id)
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-olive text-white rounded hover:bg-olive-hover transition-colors whitespace-nowrap"
+                            className="w-full sm:w-auto min-h-[42px] lg:min-h-[32px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors whitespace-nowrap"
                           >
-                            <Check className="h-3.5 w-3.5" />
+                            <Check className="h-3.5 w-3.5 shrink-0" />
                             <span>Selecionar</span>
                           </button>
                         )}
@@ -1438,13 +1467,13 @@ export function RosterBuilderView({
                                 `Exceção de interstício · ${cand.restHoursAvailable}h`
                               )
                             }
-                            className="px-3 py-1.5 text-xs font-medium border border-alerta-line bg-surface text-alerta rounded hover:bg-alerta-soft transition-colors whitespace-nowrap"
+                            className="w-full sm:w-auto min-h-[42px] lg:min-h-[32px] inline-flex items-center justify-center px-3.5 py-2 text-xs font-medium border border-alerta-line bg-surface text-alerta rounded-md hover:bg-alerta-soft transition-colors whitespace-nowrap"
                           >
                             Escalar por Exceção
                           </button>
                         )}
                         {isDisabled && (
-                          <span className="text-xs text-ink-muted font-medium px-2">
+                          <span className="inline-block text-xs text-ink-muted font-medium px-0 sm:px-2">
                             Indisponível
                           </span>
                         )}
@@ -1454,29 +1483,52 @@ export function RosterBuilderView({
                 })
               )}
             </div>
+
+            <div className="px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-line bg-canvas/40 flex items-center justify-between gap-3 shrink-0">
+              <span className="text-xs font-mono tabular-nums text-ink-muted">
+                {pickerCandidates.length}{' '}
+                {pickerCandidates.length === 1 ? 'militar listado' : 'militares listados'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setPickerTarget(null)}
+                className="min-h-[42px] lg:min-h-[36px] px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
+              >
+                Fechar
+              </button>
+            </div>
           </div>
         </div>
       )}
 
       {/* Modal: Add Post to Day */}
       {addPostOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45">
-          <div className="bg-surface border border-line rounded-md w-full max-w-lg max-h-[85vh] overflow-y-auto shadow-xl">
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between">
-              <h3 className="text-base font-display font-bold text-ink">
+        <div
+          className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAddPostOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full sm:max-w-lg max-h-[92dvh] sm:max-h-[90dvh] rounded-t-2xl sm:rounded-lg bg-surface border border-line shadow-xl flex flex-col overflow-hidden"
+          >
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
+              <h3 className="text-base font-display font-bold text-ink min-w-0">
                 Adicionar Posto à Escala
               </h3>
               <button
                 type="button"
                 onClick={() => setAddPostOpen(false)}
-                className="p-1.5 text-ink-muted hover:text-ink rounded"
+                className="h-10 w-10 shrink-0 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors"
                 aria-label="Fechar"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-5 space-y-5">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-5">
               <div>
                 <p className="text-xs font-semibold text-ink mb-0.5">
                   Modelos Cadastrados
@@ -1484,7 +1536,7 @@ export function RosterBuilderView({
                 <p className="text-[11px] text-ink-muted mb-2.5">
                   Postos configurados na subunidade com vagas padrão para esta escala.
                 </p>
-                <div className="divide-y divide-line border border-line rounded-md">
+                <div className="divide-y divide-line border border-line rounded-md overflow-hidden">
                   {data.postTemplates.map((tpl) => {
                     const defaultSlots =
                       scaleType === 'vermelha' ? tpl.defaultVermelhaSlots : tpl.defaultBrancaSlots;
@@ -1493,9 +1545,9 @@ export function RosterBuilderView({
                         key={tpl.id}
                         className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-canvas/70"
                       >
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink">{tpl.name}</p>
-                          <p className="text-xs text-ink-muted">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-ink wrap-break-word">{tpl.name}</p>
+                          <p className="text-xs text-ink-muted wrap-break-word">
                             {tpl.allowedRanks.join(', ')} · Padrão: {defaultSlots}{' '}
                             {defaultSlots === 1 ? 'vaga' : 'vagas'}
                           </p>
@@ -1503,7 +1555,7 @@ export function RosterBuilderView({
                         <button
                           type="button"
                           onClick={() => handleAddPostFromTemplate(tpl)}
-                          className="px-3 py-1.5 text-xs font-medium bg-olive text-white rounded hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0"
+                          className="min-h-[40px] lg:min-h-[32px] px-3.5 py-1.5 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover transition-colors whitespace-nowrap shrink-0"
                         >
                           Adicionar
                         </button>
@@ -1521,7 +1573,7 @@ export function RosterBuilderView({
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="sm:col-span-2">
+                  <div className="sm:col-span-2 min-w-0">
                     <label className="block text-xs text-ink-secondary mb-1">Nome do Posto</label>
                     <input
                       type="text"
@@ -1529,10 +1581,10 @@ export function RosterBuilderView({
                       value={customPostName}
                       onChange={(e) => setCustomPostName(e.target.value)}
                       placeholder="Ex.: Sentinela do Paiol, Motorista de Dia"
-                      className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                      className="w-full min-h-[42px] lg:min-h-[38px] px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                     />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <label className="block text-xs text-ink-secondary mb-1">Vagas</label>
                     <input
                       type="number"
@@ -1540,7 +1592,7 @@ export function RosterBuilderView({
                       max={30}
                       value={customPostSlots}
                       onChange={(e) => setCustomPostSlots(Math.max(1, Number(e.target.value) || 1))}
-                      className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                      className="w-full min-h-[42px] lg:min-h-[38px] px-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                     />
                   </div>
                 </div>
@@ -1565,7 +1617,7 @@ export function RosterBuilderView({
                                 : [...prev, r.code]
                             )
                           }
-                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                          className={`min-h-[40px] lg:min-h-[30px] px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
                             selected
                               ? 'bg-olive text-white border-olive'
                               : 'bg-surface text-ink-secondary border-line hover:text-ink'
@@ -1581,12 +1633,22 @@ export function RosterBuilderView({
                 <div className="pt-2 flex justify-end">
                   <button
                     type="submit"
-                    className="px-4 py-2 text-xs font-medium bg-ink text-white rounded-md hover:bg-ink/90 transition-colors"
+                    className="w-full sm:w-auto min-h-[42px] lg:min-h-[36px] px-4 py-2 text-xs font-medium bg-ink text-white rounded-md hover:bg-ink/90 transition-colors"
                   >
                     Adicionar Posto
                   </button>
                 </div>
               </form>
+            </div>
+
+            <div className="px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-line bg-canvas/40 flex justify-end shrink-0">
+              <button
+                type="button"
+                onClick={() => setAddPostOpen(false)}
+                className="w-full sm:w-auto min-h-[42px] lg:min-h-[36px] px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
+              >
+                Fechar
+              </button>
             </div>
           </div>
         </div>
@@ -1622,21 +1684,23 @@ export function RosterBuilderView({
 
       {swapTarget && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/45"
+          className="fixed inset-0 z-50 bg-ink/50 flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) setSwapTarget(null);
           }}
         >
           <form
+            role="dialog"
+            aria-modal="true"
             onSubmit={handleConfirmSwap}
-            className="bg-surface border border-line rounded-md w-full max-w-md shadow-xl overflow-hidden"
+            className="w-full sm:max-w-md max-h-[92dvh] sm:max-h-[90dvh] rounded-t-2xl sm:rounded-lg bg-surface border border-line shadow-xl flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-2">
-              <div>
+            <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex items-start sm:items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0 flex-1">
                 <h3 className="text-base font-display font-bold text-ink">
                   Permuta ou Substituição
                 </h3>
-                <p className="text-xs text-ink-secondary mt-0.5">
+                <p className="text-xs text-ink-secondary mt-0.5 wrap-break-word">
                   Posto: <strong className="text-ink">{swapTarget.postName}</strong> · Atual:{' '}
                   <strong className="text-ink">
                     {personMap.get(swapTarget.originalMilitaryId)?.warName || 'Militar'}
@@ -1646,14 +1710,14 @@ export function RosterBuilderView({
               <button
                 type="button"
                 onClick={() => setSwapTarget(null)}
-                className="p-1.5 text-ink-muted hover:text-ink rounded"
+                className="h-10 w-10 shrink-0 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors"
                 aria-label="Fechar"
               >
-                <X className="h-4 w-4" />
+                <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="p-5 space-y-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4">
               <div>
                 <label className="block text-xs font-medium text-ink-secondary mb-1.5">
                   Tipo de Alteração
@@ -1662,7 +1726,7 @@ export function RosterBuilderView({
                   <button
                     type="button"
                     onClick={() => setSwapType('permuta')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
+                    className={`min-h-[42px] lg:min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                       swapType === 'permuta'
                         ? 'bg-surface text-ink border border-line shadow-xs'
                         : 'text-ink-secondary hover:text-ink'
@@ -1673,7 +1737,7 @@ export function RosterBuilderView({
                   <button
                     type="button"
                     onClick={() => setSwapType('substituicao')}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
+                    className={`min-h-[42px] lg:min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded transition-colors ${
                       swapType === 'substituicao'
                         ? 'bg-surface text-ink border border-line shadow-xs'
                         : 'text-ink-secondary hover:text-ink'
@@ -1695,7 +1759,7 @@ export function RosterBuilderView({
                   required
                   value={swapReplacementId}
                   onChange={(e) => setSwapReplacementId(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] lg:min-h-[38px] px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 >
                   <option value="">Selecione o militar que assumirá o serviço...</option>
                   {data.personnel
@@ -1721,22 +1785,22 @@ export function RosterBuilderView({
                   value={swapReason}
                   onChange={(e) => setSwapReason(e.target.value)}
                   placeholder="Ex.: Permuta autorizada pelo Cmt Cia ou baixa médica"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] lg:min-h-[38px] px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
 
-            <div className="px-5 py-3.5 bg-canvas/40 border-t border-line flex justify-end gap-2">
+            <div className="px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 bg-canvas/40 border-t border-line flex flex-col-reverse sm:flex-row sm:justify-end gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setSwapTarget(null)}
-                className="px-3.5 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink"
+                className="w-full sm:w-auto min-h-[42px] lg:min-h-[36px] px-3.5 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink transition-colors"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover"
+                className="w-full sm:w-auto min-h-[42px] lg:min-h-[36px] px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors"
               >
                 Confirmar Alteração
               </button>
