@@ -4,13 +4,13 @@ import {
   History,
   LayoutDashboard,
   PanelLeftOpen,
-  Shield,
   SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react';
 import { useEffect } from 'react';
 import { NavSection } from '../types/roster';
+import { AppLogo } from './AppLogo';
 
 interface SidebarProps {
   activeSection: NavSection;
@@ -76,9 +76,7 @@ export function Sidebar({
     <div className="flex h-full flex-col bg-surface border-r border-line">
       <div className="flex items-center justify-between px-5 h-14 sm:h-16 border-b border-line shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-olive text-white shrink-0">
-            <Shield className="h-4 w-4" strokeWidth={2} />
-          </div>
+          <AppLogo className="h-8 w-8 shrink-0" />
           <span className="font-display text-base font-bold tracking-tight text-ink whitespace-nowrap truncate">
             Sargenteação
           </span>
@@ -156,10 +154,10 @@ export function Sidebar({
       >
         <div className="h-16 w-full flex items-center justify-center border-b border-line shrink-0">
           <div
-            className="flex h-9 w-9 items-center justify-center rounded-md bg-olive text-white"
+            className="flex h-9 w-9 items-center justify-center"
             title="Sargenteação — Escala de Serviço"
           >
-            <Shield className="h-4 w-4" strokeWidth={2} />
+            <AppLogo className="h-9 w-9" />
           </div>
         </div>
 
