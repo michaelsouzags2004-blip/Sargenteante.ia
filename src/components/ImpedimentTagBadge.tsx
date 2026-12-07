@@ -19,11 +19,12 @@ export function ImpedimentTagBadge({ tag, compact = false }: ImpedimentTagBadgeP
   const toneClass = TONE_STYLES[tag.tone] || TONE_STYLES.slate;
   return (
     <span
-      className={`inline-flex items-center border font-medium whitespace-nowrap shrink-0 rounded-[3px] ${toneClass} ${
+      title={tag.description || tag.label}
+      className={`inline-flex items-center max-w-full min-w-0 border font-medium whitespace-nowrap shrink-0 rounded-[3px] ${toneClass} ${
         compact ? 'px-1.5 py-0.5 text-[11px] leading-tight' : 'px-2 py-0.5 text-xs leading-tight'
       }`}
     >
-      {tag.label}
+      <span className="truncate">{tag.label}</span>
     </span>
   );
 }

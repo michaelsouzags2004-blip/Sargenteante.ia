@@ -12,7 +12,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppData, ImpedimentTag, Personnel } from '../types/roster';
 import {
   extractPersonnelWithAI,
@@ -81,6 +81,16 @@ export function BatchImportModal({
   const [duplicateStrategy, setDuplicateStrategy] =
     useState<BulkImportStrategy>('skip_duplicates');
   const [expandedTagRowId, setExpandedTagRowId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !aiLoading && !sheetLoading) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [aiLoading, sheetLoading, onClose]);
 
   const toggleDefaultTag = (tagId: string) => {
     setDefaultTagIds((prev) =>
@@ -269,12 +279,25 @@ export function BatchImportModal({
     duplicateStrategy === 'skip_duplicates' ? newCount : drafts.length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/50">
-      <div className="bg-surface border border-line rounded-md w-full max-w-4xl max-h-[92vh] flex flex-col shadow-xl">
+    <div
+      className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="batch-import-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !aiLoading && !sheetLoading) {
+          onClose();
+        }
+      }}
+    >
+      <div className="w-full sm:max-w-4xl max-h-[94dvh] sm:max-h-[92dvh] rounded-t-2xl sm:rounded-lg bg-surface border border-line shadow-xl flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-4 shrink-0">
-          <div>
-            <h3 className="text-base font-display font-bold text-ink">
+        <div className="px-4 sm:px-5 py-3.5 sm:py-4 border-b border-line flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h3
+              id="batch-import-title"
+              className="text-base font-display font-bold text-ink truncate"
+            >
               Importar Efetivo em Lote
             </h3>
             <p className="text-xs text-ink-secondary mt-0.5">
@@ -284,7 +307,8 @@ export function BatchImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 text-ink-muted hover:text-ink rounded shrink-0"
+            disabled={aiLoading || sheetLoading}
+            className="h-10 w-10 inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-muted rounded-md transition-colors shrink-0 disabled:opacity-50"
             aria-label="Fechar"
           >
             <X className="h-5 w-5" />
@@ -292,9 +316,9 @@ export function BatchImportModal({
         </div>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5 space-y-4 sm:space-y-5">
           {/* Source Mode Tabs */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1 bg-surface-muted border border-line rounded-md">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 sm:gap-2 p-1 bg-surface-muted border border-line rounded-md">
             {(
               [
                 {
@@ -327,7 +351,7 @@ export function BatchImportModal({
                     setActiveTab(tab.id);
                     setErrorMsg(null);
                   }}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded text-left transition-colors ${
+                  className={`flex items-center gap-2.5 px-3 py-2 min-h-[42px] w-full min-w-0 rounded text-left transition-colors ${
                     isActive
                       ? 'bg-surface text-ink shadow-xs border border-line/80'
                       : 'text-ink-secondary hover:text-ink'
@@ -356,14 +380,14 @@ export function BatchImportModal({
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-[11px] font-medium text-ink-muted mb-1">
                   Posto ou Graduação Padrão
                 </label>
                 <select
                   value={defaultRank}
                   onChange={(e) => setDefaultRank(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 >
                   {allRanks.map((r) => (
                     <option key={r.code} value={r.code}>
@@ -372,7 +396,7 @@ export function BatchImportModal({
                   ))}
                 </select>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-[11px] font-medium text-ink-muted mb-1">
                   Pelotão ou Fração Padrão
                 </label>
@@ -382,7 +406,7 @@ export function BatchImportModal({
                   value={defaultPlatoon}
                   onChange={(e) => setDefaultPlatoon(e.target.value)}
                   placeholder="Ex.: 1º Pel, C BAS"
-                  className="w-full px-2.5 py-1.5 text-xs border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <datalist id="batch-platoon-suggestions">
                   {existingPlatoons.map((pl) => (
@@ -411,7 +435,7 @@ export function BatchImportModal({
                         key={tag.id}
                         type="button"
                         onClick={() => toggleDefaultTag(tag.id)}
-                        className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors ${
+                        className={`min-h-[40px] lg:min-h-[30px] px-2.5 py-1.5 lg:py-1 text-xs lg:text-[11px] font-medium rounded border transition-colors ${
                           selected
                             ? 'bg-ink text-white border-ink'
                             : 'bg-surface text-ink-secondary border-line hover:border-ink-muted'
@@ -431,7 +455,7 @@ export function BatchImportModal({
           {activeTab === 'paste' && (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <label className="text-xs font-semibold text-ink">
                     Lista de Militares
                   </label>
@@ -439,7 +463,7 @@ export function BatchImportModal({
                     Informe um militar por linha.
                   </p>
                 </div>
-                <span className="text-[11px] text-ink-muted font-mono tabular-nums">
+                <span className="text-[11px] text-ink-muted font-mono tabular-nums shrink-0">
                   {livePasteLineCount} {livePasteLineCount === 1 ? 'linha' : 'linhas'}
                 </span>
               </div>
@@ -448,18 +472,18 @@ export function BatchImportModal({
                 value={rawPaste}
                 onChange={(e) => setRawPaste(e.target.value)}
                 placeholder={`Aceita copiar direto do Excel/Sheets ou formatos simples como:\n204\tSILVA\t1º Pel\nSd EV;205;OLIVEIRA;1º Pel;SEG MASC\nCb 102 CAVALCANTE - 2º Pel\n301 PEREIRA`}
-                className="w-full px-3 py-2.5 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive leading-relaxed"
+                className="w-full px-3 py-2.5 text-base sm:text-sm font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive leading-relaxed"
               />
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <p className="text-[11px] text-ink-muted">
                   Reconhece automaticamente tabulação do Excel, ponto e vírgula, vírgula, barra e cabeçalhos.
                 </p>
                 <button
                   type="button"
                   onClick={handleParsePaste}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors"
+                  className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-sm sm:text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover transition-colors shrink-0"
                 >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                   <span>Pré-visualizar Lista</span>
                 </button>
               </div>
@@ -470,7 +494,7 @@ export function BatchImportModal({
           {activeTab === 'spreadsheet' && (
             <div className="space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-olive-soft/60 border border-olive/20 rounded-md">
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-semibold text-ink">
                     Planilha Modelo
                   </p>
@@ -481,9 +505,9 @@ export function BatchImportModal({
                 <button
                   type="button"
                   onClick={() => downloadPersonnelCsvTemplate(allRanks, data.tags)}
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-md bg-surface border border-olive/30 text-olive hover:bg-olive-soft whitespace-nowrap shrink-0"
+                  className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm sm:text-xs font-semibold rounded-md bg-surface border border-olive/30 text-olive hover:bg-olive-soft whitespace-nowrap shrink-0"
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-3.5 w-3.5 shrink-0" />
                   <span>Baixar Modelo CSV</span>
                 </button>
               </div>
@@ -503,14 +527,14 @@ export function BatchImportModal({
                 type="button"
                 onClick={() => sheetInputRef.current?.click()}
                 disabled={sheetLoading}
-                className="w-full p-6 border-2 border-dashed border-line-strong hover:border-olive rounded-md bg-canvas/50 hover:bg-olive-soft/30 transition-colors flex flex-col items-center justify-center gap-2 text-center"
+                className="w-full p-5 sm:p-6 border-2 border-dashed border-line-strong hover:border-olive rounded-md bg-canvas/50 hover:bg-olive-soft/30 transition-colors flex flex-col items-center justify-center gap-2 text-center min-w-0"
               >
                 {sheetLoading ? (
                   <Loader2 className="h-6 w-6 text-olive animate-spin" />
                 ) : (
                   <Upload className="h-6 w-6 text-olive" />
                 )}
-                <span className="text-xs font-semibold text-ink">
+                <span className="text-xs font-semibold text-ink max-w-full break-words">
                   {sheetFileName
                     ? `Arquivo carregado: ${sheetFileName}`
                     : 'Selecionar arquivo Excel, CSV ou TSV'}
@@ -529,9 +553,9 @@ export function BatchImportModal({
             <div className="space-y-3">
               {/* Local Gemini API Key Config */}
               <div className="p-3 bg-canvas border border-line rounded-md space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                    <KeyRound className="h-3.5 w-3.5 text-olive" />
+                <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink min-w-0">
+                    <KeyRound className="h-3.5 w-3.5 text-olive shrink-0" />
                     <span>Chave da API Google Gemini</span>
                     {apiKey.trim() && !showKeyInput && (
                       <span className="text-[11px] font-normal text-olive bg-olive-soft px-1.5 py-0.5 rounded">
@@ -542,7 +566,7 @@ export function BatchImportModal({
                   <button
                     type="button"
                     onClick={() => setShowKeyInput((prev) => !prev)}
-                    className="text-xs text-olive hover:underline"
+                    className="min-h-[40px] lg:min-h-0 px-2 text-xs text-olive hover:underline shrink-0"
                   >
                     {showKeyInput ? 'Ocultar' : 'Alterar chave'}
                   </button>
@@ -556,12 +580,12 @@ export function BatchImportModal({
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
                         placeholder="Cole sua chave de API do Google Gemini"
-                        className="flex-1 px-2.5 py-1.5 text-xs font-mono border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                        className="flex-1 min-w-0 min-h-[42px] sm:min-h-[38px] px-3 py-2 sm:py-1.5 text-base sm:text-sm font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                       />
                       <button
                         type="button"
                         onClick={handleSaveApiKey}
-                        className="px-3 py-1.5 text-xs font-semibold rounded bg-ink text-white hover:opacity-90 whitespace-nowrap"
+                        className="w-full sm:w-auto min-h-[42px] lg:min-h-[38px] px-3.5 py-2 sm:py-1.5 text-sm sm:text-xs font-semibold rounded-md bg-ink text-white hover:opacity-90 whitespace-nowrap shrink-0"
                       >
                         Salvar Chave
                       </button>
@@ -575,7 +599,7 @@ export function BatchImportModal({
 
               {/* File + Freeform Text input for AI */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-semibold text-ink">
                       Imagem ou PDF
@@ -589,25 +613,25 @@ export function BatchImportModal({
                     onChange={(e) => setAiFile(e.target.files?.[0] || null)}
                     className="hidden"
                   />
-                  <div className="border border-dashed border-line-strong rounded-md p-4 bg-canvas/50 flex flex-col items-center justify-center gap-2 text-center min-h-[126px]">
-                    <FileUp className="h-5 w-5 text-olive" />
+                  <div className="border border-dashed border-line-strong rounded-md p-4 bg-canvas/50 flex flex-col items-center justify-center gap-2 text-center min-h-[126px] min-w-0">
+                    <FileUp className="h-5 w-5 text-olive shrink-0" />
                     {aiFile ? (
                       <>
-                        <p className="text-xs font-medium text-ink truncate max-w-full">
+                        <p className="text-xs font-medium text-ink truncate max-w-full w-full">
                           {aiFile.name}
                         </p>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-3">
                           <button
                             type="button"
                             onClick={() => aiFileInputRef.current?.click()}
-                            className="text-[11px] text-olive hover:underline"
+                            className="min-h-[40px] lg:min-h-0 px-2 text-xs text-olive hover:underline"
                           >
                             Trocar arquivo
                           </button>
                           <button
                             type="button"
                             onClick={() => setAiFile(null)}
-                            className="text-[11px] text-vermelha hover:underline"
+                            className="min-h-[40px] lg:min-h-0 px-2 text-xs text-vermelha hover:underline"
                           >
                             Remover
                           </button>
@@ -618,7 +642,7 @@ export function BatchImportModal({
                         <button
                           type="button"
                           onClick={() => aiFileInputRef.current?.click()}
-                          className="text-xs font-semibold text-olive hover:underline"
+                          className="min-h-[40px] lg:min-h-0 px-3 text-xs font-semibold text-olive hover:underline"
                         >
                           Selecionar foto ou PDF
                         </button>
@@ -630,7 +654,7 @@ export function BatchImportModal({
                   </div>
                 </div>
 
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center justify-between gap-2 mb-1.5">
                     <label className="block text-xs font-semibold text-ink">
                       Texto Livre
@@ -642,7 +666,7 @@ export function BatchImportModal({
                     value={aiText}
                     onChange={(e) => setAiText(e.target.value)}
                     placeholder="Cole mensagens do WhatsApp, trechos de boletim ou relações nominais..."
-                    className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive min-h-[126px]"
+                    className="w-full px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive min-h-[126px]"
                   />
                 </div>
               </div>
@@ -652,16 +676,16 @@ export function BatchImportModal({
                   type="button"
                   onClick={() => void handleExtractAI()}
                   disabled={aiLoading}
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-60 transition-colors"
+                  className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm sm:text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-60 transition-colors"
                 >
                   {aiLoading ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin shrink-0" />
                       <span>Analisando com Gemini...</span>
                     </>
                   ) : (
                     <>
-                      <Sparkles className="h-4 w-4" />
+                      <Sparkles className="h-4 w-4 shrink-0" />
                       <span>Extrair Efetivo com IA</span>
                     </>
                   )}
@@ -672,17 +696,17 @@ export function BatchImportModal({
 
           {/* Error Banner */}
           {errorMsg && (
-            <div className="p-3 rounded-md bg-vermelha-soft border border-vermelha-line text-xs text-vermelha flex items-start gap-2">
+            <div className="p-3 rounded-md bg-vermelha-soft border border-vermelha-line text-xs text-vermelha flex items-start gap-2 min-w-0">
               <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
+              <span className="min-w-0 break-words">{errorMsg}</span>
             </div>
           )}
 
-          {/* Editable Preview Table */}
+          {/* Editable Preview (Mobile Cards + Desktop Table) */}
           {drafts.length > 0 && (
             <div className="border border-line rounded-md overflow-hidden">
-              <div className="px-4 py-3 bg-canvas border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+              <div className="px-3.5 sm:px-4 py-3 bg-canvas border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
                   <span className="font-semibold text-ink">Pré-visualização</span>
                   <span className="px-2 py-0.5 rounded bg-surface-muted text-ink-secondary font-mono text-[11px] font-semibold tabular-nums">
                     {drafts.length} {drafts.length === 1 ? 'militar' : 'militares'}
@@ -698,14 +722,14 @@ export function BatchImportModal({
                 </div>
 
                 {duplicateCount > 0 && (
-                  <div className="flex items-center gap-2">
-                    <label className="text-[11px] text-ink-secondary whitespace-nowrap">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 min-w-0">
+                    <label className="text-xs sm:text-[11px] text-ink-secondary whitespace-nowrap">
                       Se duplicado:
                     </label>
                     <select
                       value={duplicateStrategy}
                       onChange={(e) => setDuplicateStrategy(e.target.value as BulkImportStrategy)}
-                      className="text-xs px-2 py-1 border border-line rounded bg-surface text-ink focus:outline-none focus:border-olive"
+                      className="w-full sm:w-auto min-h-[40px] lg:min-h-0 text-base sm:text-sm lg:text-xs px-2.5 py-1.5 lg:py-1 border border-line rounded-md sm:rounded bg-surface text-ink focus:outline-none focus:border-olive min-w-0 max-w-full"
                     >
                       <option value="skip_duplicates">Pular duplicados</option>
                       <option value="update_duplicates">Atualizar existentes preservando histórico</option>
@@ -715,7 +739,198 @@ export function BatchImportModal({
                 )}
               </div>
 
-              <div className="overflow-x-auto max-h-72 overflow-y-auto">
+              {/* Mobile Editable Card List */}
+              <div className="md:hidden divide-y divide-line bg-surface">
+                {draftsWithDupInfo.map(({ draft, duplicateOf }, index) => {
+                  const rowTags = draft.impedimentTagIds
+                    .map((id) => tagMap.get(id))
+                    .filter((t): t is ImpedimentTag => Boolean(t));
+                  const isExpanded = expandedTagRowId === draft.tempId;
+                  const hasTotalBlock = draft.impedimentTagIds.some((tid) => {
+                    const t = tagMap.get(tid);
+                    return t && t.scope !== 'custom_posts';
+                  });
+
+                  return (
+                    <div
+                      key={draft.tempId}
+                      className={`p-3.5 space-y-3 ${
+                        duplicateOf ? 'bg-alerta-soft/45' : 'bg-surface'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2 min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                          <span className="text-[11px] font-mono font-semibold text-ink-muted tabular-nums">
+                            #{index + 1}
+                          </span>
+                          {duplicateOf ? (
+                            <span className="px-2 py-0.5 rounded bg-alerta-soft border border-alerta-line text-alerta text-[11px] font-semibold">
+                              Duplicado
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded bg-olive-soft text-olive text-[11px] font-semibold">
+                              Novo
+                            </span>
+                          )}
+                          <span
+                            className={`px-2 py-0.5 rounded text-[11px] font-medium ${
+                              hasTotalBlock
+                                ? 'bg-vermelha-soft text-vermelha border border-vermelha-line'
+                                : 'bg-surface-muted text-ink-secondary border border-line'
+                            }`}
+                          >
+                            {hasTotalBlock ? 'Inapto' : 'Apto'}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeDraftRow(draft.tempId)}
+                          title="Remover da prévia"
+                          className="h-10 w-10 inline-flex items-center justify-center text-ink-muted hover:text-vermelha hover:bg-vermelha-soft/50 rounded-md transition-colors shrink-0"
+                          aria-label={`Remover ${draft.warName || `linha ${index + 1}`} da prévia`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+
+                      {duplicateOf && (
+                        <p className="text-xs text-alerta font-medium bg-alerta-soft/70 border border-alerta-line/70 rounded px-2.5 py-1.5 break-words">
+                          Já existe: {duplicateOf.rank} {duplicateOf.warName} · Nº{' '}
+                          {duplicateOf.number}
+                        </p>
+                      )}
+
+                      <div className="grid grid-cols-12 gap-2.5">
+                        <div className="col-span-7 min-w-0">
+                          <label className="block text-[11px] font-medium text-ink-muted mb-1">
+                            Graduação
+                          </label>
+                          <select
+                            value={draft.rank}
+                            onChange={(e) =>
+                              updateDraftField(draft.tempId, { rank: e.target.value })
+                            }
+                            aria-label={`Graduação de ${draft.warName || `linha ${index + 1}`}`}
+                            className="w-full min-h-[42px] px-2.5 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          >
+                            {!allRanks.some((r) => r.code === draft.rank) && (
+                              <option value={draft.rank}>{draft.rank}</option>
+                            )}
+                            {allRanks.map((r) => (
+                              <option key={r.code} value={r.code}>
+                                {r.code}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="col-span-5 min-w-0">
+                          <label className="block text-[11px] font-medium text-ink-muted mb-1">
+                            Nº
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.number}
+                            onChange={(e) =>
+                              updateDraftField(draft.tempId, { number: e.target.value })
+                            }
+                            aria-label={`Número de ${draft.warName || `linha ${index + 1}`}`}
+                            className="w-full min-h-[42px] px-2.5 py-2 text-base sm:text-sm font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          />
+                        </div>
+
+                        <div className="col-span-12 min-w-0">
+                          <label className="block text-[11px] font-medium text-ink-muted mb-1">
+                            Nome de Guerra
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.warName}
+                            onChange={(e) =>
+                              updateDraftField(draft.tempId, { warName: e.target.value })
+                            }
+                            aria-label={`Nome de guerra da linha ${index + 1}`}
+                            className="w-full min-h-[42px] px-2.5 py-2 text-base sm:text-sm font-medium border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          />
+                        </div>
+
+                        <div className="col-span-12 min-w-0">
+                          <label className="block text-[11px] font-medium text-ink-muted mb-1">
+                            Pelotão / Fração
+                          </label>
+                          <input
+                            type="text"
+                            value={draft.platoon}
+                            onChange={(e) =>
+                              updateDraftField(draft.tempId, { platoon: e.target.value })
+                            }
+                            aria-label={`Pelotão de ${draft.warName || `linha ${index + 1}`}`}
+                            className="w-full min-h-[42px] px-2.5 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-2 min-w-0">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[11px] font-medium text-ink-muted">
+                            Etiquetas
+                          </span>
+                          {data.tags.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedTagRowId(isExpanded ? null : draft.tempId)
+                              }
+                              className="min-h-[40px] px-3 py-1.5 text-xs font-medium text-olive bg-olive-soft/60 hover:bg-olive-soft rounded border border-olive/20 transition-colors"
+                            >
+                              {isExpanded ? 'Fechar' : '+ Etiqueta'}
+                            </button>
+                          )}
+                        </div>
+
+                        {rowTags.length > 0 ? (
+                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                            {rowTags.map((t) => (
+                              <ImpedimentTagBadge key={t.id} tag={t} compact />
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-ink-muted italic">
+                            Nenhuma etiqueta aplicada
+                          </p>
+                        )}
+
+                        {isExpanded && data.tags.length > 0 && (
+                          <div className="p-2.5 bg-canvas border border-line rounded-md flex flex-wrap gap-1.5">
+                            {data.tags.map((t) => {
+                              const active = draft.impedimentTagIds.includes(t.id);
+                              return (
+                                <button
+                                  key={t.id}
+                                  type="button"
+                                  onClick={() => toggleDraftTag(draft.tempId, t.id)}
+                                  className={`min-h-[40px] px-2.5 py-1.5 text-xs font-medium rounded border transition-colors ${
+                                    active
+                                      ? 'bg-ink text-white border-ink'
+                                      : 'bg-surface text-ink-secondary border-line'
+                                  }`}
+                                >
+                                  {active ? '✓ ' : ''}
+                                  {t.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop Editable Table */}
+              <div className="hidden md:block overflow-x-auto max-h-72 overflow-y-auto">
                 <table className="w-full text-xs">
                   <thead className="sticky top-0 bg-surface-muted border-b border-line text-left text-ink-muted z-10">
                     <tr>
@@ -749,7 +964,7 @@ export function BatchImportModal({
                               onChange={(e) =>
                                 updateDraftField(draft.tempId, { rank: e.target.value })
                               }
-                              className="w-full px-1.5 py-1 text-xs border border-line rounded bg-surface text-ink"
+                              className="w-full min-h-[40px] lg:min-h-0 px-2 lg:px-1.5 py-1.5 lg:py-1 text-base sm:text-sm lg:text-xs border border-line rounded bg-surface text-ink"
                             >
                               {!allRanks.some((r) => r.code === draft.rank) && (
                                 <option value={draft.rank}>{draft.rank}</option>
@@ -769,7 +984,7 @@ export function BatchImportModal({
                               onChange={(e) =>
                                 updateDraftField(draft.tempId, { number: e.target.value })
                               }
-                              className="w-full px-1.5 py-1 text-xs font-mono border border-line rounded bg-surface text-ink"
+                              className="w-full min-h-[40px] lg:min-h-0 px-2 lg:px-1.5 py-1.5 lg:py-1 text-base sm:text-sm lg:text-xs font-mono border border-line rounded bg-surface text-ink"
                             />
                           </td>
 
@@ -780,7 +995,7 @@ export function BatchImportModal({
                               onChange={(e) =>
                                 updateDraftField(draft.tempId, { warName: e.target.value })
                               }
-                              className="w-full px-1.5 py-1 text-xs font-medium border border-line rounded bg-surface text-ink"
+                              className="w-full min-h-[40px] lg:min-h-0 px-2 lg:px-1.5 py-1.5 lg:py-1 text-base sm:text-sm lg:text-xs font-medium border border-line rounded bg-surface text-ink"
                             />
                             {duplicateOf && (
                               <p className="text-[10px] text-alerta font-medium mt-0.5">
@@ -797,7 +1012,7 @@ export function BatchImportModal({
                               onChange={(e) =>
                                 updateDraftField(draft.tempId, { platoon: e.target.value })
                               }
-                              className="w-full px-1.5 py-1 text-xs border border-line rounded bg-surface text-ink"
+                              className="w-full min-h-[40px] lg:min-h-0 px-2 lg:px-1.5 py-1.5 lg:py-1 text-base sm:text-sm lg:text-xs border border-line rounded bg-surface text-ink"
                             />
                           </td>
 
@@ -811,7 +1026,7 @@ export function BatchImportModal({
                                 onClick={() =>
                                   setExpandedTagRowId(isExpanded ? null : draft.tempId)
                                 }
-                                className="text-[11px] text-olive hover:underline px-1"
+                                className="min-h-[40px] lg:min-h-0 text-[11px] text-olive hover:underline px-1.5 lg:px-1"
                               >
                                 {isExpanded ? 'Fechar' : '+ Etiqueta'}
                               </button>
@@ -825,7 +1040,7 @@ export function BatchImportModal({
                                       key={t.id}
                                       type="button"
                                       onClick={() => toggleDraftTag(draft.tempId, t.id)}
-                                      className={`px-1.5 py-0.5 text-[10px] rounded border ${
+                                      className={`min-h-[40px] lg:min-h-0 px-2 lg:px-1.5 py-1 lg:py-0.5 text-xs lg:text-[10px] rounded border ${
                                         active
                                           ? 'bg-ink text-white border-ink'
                                           : 'bg-surface text-ink-secondary border-line'
@@ -845,7 +1060,7 @@ export function BatchImportModal({
                               type="button"
                               onClick={() => removeDraftRow(draft.tempId)}
                               title="Remover da prévia"
-                              className="p-1 text-ink-muted hover:text-vermelha rounded"
+                              className="h-10 w-10 lg:h-auto lg:w-auto inline-flex items-center justify-center p-1 text-ink-muted hover:text-vermelha rounded"
                               aria-label={`Remover ${draft.warName} da prévia`}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -861,39 +1076,35 @@ export function BatchImportModal({
           )}
         </div>
 
-        {/* Footer */}
-        <div className="px-5 py-3.5 border-t border-line bg-canvas/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <div>
-            {drafts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setDrafts([])}
-                className="text-xs text-ink-muted hover:text-vermelha"
-              >
-                Limpar pré-visualização
-              </button>
-            )}
-          </div>
+        {/* Sticky Footer */}
+        <div className="px-4 sm:px-5 pt-3 sm:pt-3.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3.5 border-t border-line bg-canvas/50 flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 shrink-0">
+          {drafts.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setDrafts([])}
+              className="order-2 sm:order-1 sm:mr-auto w-full sm:w-auto min-h-[42px] px-3 py-2 sm:px-1 sm:py-1 text-sm sm:text-xs text-ink-muted hover:text-vermelha rounded-md sm:rounded border border-line sm:border-transparent bg-surface sm:bg-transparent inline-flex items-center justify-center transition-colors"
+            >
+              Limpar pré-visualização
+            </button>
+          )}
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink"
-            >
-              Cancelar
-            </button>
-            <button
-              type="button"
-              disabled={drafts.length === 0 || effectiveImportCount === 0}
-              onClick={handleConfirmImport}
-              className="px-4 py-2 text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 transition-colors"
-            >
-              {duplicateStrategy === 'update_duplicates' && duplicateCount > 0
-                ? `Importar e Atualizar ${drafts.length} ${drafts.length === 1 ? 'Militar' : 'Militares'}`
-                : `Importar ${effectiveImportCount} ${effectiveImportCount === 1 ? 'Militar' : 'Militares'}`}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="order-3 sm:order-2 w-full sm:w-auto min-h-[42px] px-4 py-2 text-sm sm:text-xs font-medium border border-line rounded-md bg-surface text-ink-secondary hover:text-ink inline-flex items-center justify-center transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            disabled={drafts.length === 0 || effectiveImportCount === 0}
+            onClick={handleConfirmImport}
+            className="order-1 sm:order-3 w-full sm:w-auto min-h-[42px] px-4 py-2 text-sm sm:text-xs font-semibold rounded-md bg-olive text-white hover:bg-olive-hover disabled:opacity-50 inline-flex items-center justify-center transition-colors"
+          >
+            {duplicateStrategy === 'update_duplicates' && duplicateCount > 0
+              ? `Importar e Atualizar ${drafts.length} ${drafts.length === 1 ? 'Militar' : 'Militares'}`
+              : `Importar ${effectiveImportCount} ${effectiveImportCount === 1 ? 'Militar' : 'Militares'}`}
+          </button>
         </div>
       </div>
     </div>

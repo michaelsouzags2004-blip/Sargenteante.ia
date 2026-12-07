@@ -947,10 +947,11 @@ export function printAditamentoAsPdf(
 
   const title = buildAditamentoFilename(nrText, roster.date).replace(/\.docx$/i, '');
 
-  const html = `<!DOCTYPE html>
+  const buildHtml = (autoPrint: boolean) => `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtmlForPrint(title)}</title>
   <style>
     @page { size: A4 portrait; margin: 1.8cm 2.5cm 2cm 2.5cm; }
@@ -964,6 +965,65 @@ export function printAditamentoAsPdf(
       text-align: center;
       font-size: 11pt;
       line-height: 1.3;
+    }
+    .no-print {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #F7F8F7;
+      border-bottom: 1px solid #E2E6E2;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      color: #141A15;
+      text-align: left;
+    }
+    .no-print-title {
+      font-weight: 600;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .no-print-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .no-print-btn {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .no-print-btn-primary {
+      background: #2B4C35;
+      color: #fff;
+      border: 1px solid #2B4C35;
+    }
+    .no-print-btn-secondary {
+      background: #fff;
+      color: #141A15;
+      border: 1px solid #CBD2CC;
+    }
+    .doc-sheet {
+      max-width: 21cm;
+      margin: 0 auto;
+      padding: 16px 20px 32px;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      .doc-sheet { max-width: none; margin: 0; padding: 0; }
     }
     p { margin: 0; }
     .brasao { width: 2.55cm; height: 2.55cm; object-fit: contain; margin-bottom: 6pt; }
@@ -992,74 +1052,147 @@ export function printAditamentoAsPdf(
   </style>
 </head>
 <body>
-  <img class="brasao" src="${escapeHtmlForPrint(brasaoUrl)}" alt="Brasão da República" />
-  ${adit.ministryLine ? `<p>${escapeHtmlForPrint(adit.ministryLine)}</p>` : ''}
-  ${adit.forceLine ? `<p>${escapeHtmlForPrint(adit.forceLine)}</p>` : ''}
-  ${adit.omLine ? `<p>${escapeHtmlForPrint(adit.omLine)}</p>` : ''}
-  ${adit.omSubtitle ? `<p class="om-sub">${escapeHtmlForPrint(adit.omSubtitle)}</p>` : ''}
-  ${effectiveCourse ? `<p>${escapeHtmlForPrint(effectiveCourse)}</p>` : ''}
-  ${effectiveCompany ? `<p>${escapeHtmlForPrint(effectiveCompany)}</p>` : ''}
-
-  <div class="adit-title">
-    <p>ADITAMENTO Nr ${escapeHtmlForPrint(nrText)} ao Boletim Interno</p>
-    <p class="underline">1ª PARTE – SERVIÇOS DIÁRIOS</p>
+  <div class="no-print">
+    <span class="no-print-title">${escapeHtmlForPrint(title)}</span>
+    <div class="no-print-actions">
+      <button type="button" class="no-print-btn no-print-btn-primary" onclick="window.print()">Imprimir / Salvar PDF</button>
+      <button type="button" class="no-print-btn no-print-btn-secondary" onclick="window.close()">Fechar</button>
+    </div>
   </div>
 
-  <p class="service-heading">${escapeHtmlForPrint(formatMilitaryServiceHeading(roster.date))}</p>
+  <div class="doc-sheet">
+    <img class="brasao" src="${escapeHtmlForPrint(brasaoUrl)}" alt="Brasão da República" />
+    ${adit.ministryLine ? `<p>${escapeHtmlForPrint(adit.ministryLine)}</p>` : ''}
+    ${adit.forceLine ? `<p>${escapeHtmlForPrint(adit.forceLine)}</p>` : ''}
+    ${adit.omLine ? `<p>${escapeHtmlForPrint(adit.omLine)}</p>` : ''}
+    ${adit.omSubtitle ? `<p class="om-sub">${escapeHtmlForPrint(adit.omSubtitle)}</p>` : ''}
+    ${effectiveCourse ? `<p>${escapeHtmlForPrint(effectiveCourse)}</p>` : ''}
+    ${effectiveCompany ? `<p>${escapeHtmlForPrint(effectiveCompany)}</p>` : ''}
 
-  <table>
-    <colgroup>
-      <col style="width: 10.5%;" />
-      <col style="width: 39.5%;" />
-      <col style="width: 50%;" />
-    </colgroup>
-    <thead>
-      <tr>
-        <th>Nº</th>
-        <th>NOME</th>
-        <th>POSTO</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${rowsHtml}
-    </tbody>
-  </table>
+    <div class="adit-title">
+      <p>ADITAMENTO Nr ${escapeHtmlForPrint(nrText)} ao Boletim Interno</p>
+      <p class="underline">1ª PARTE – SERVIÇOS DIÁRIOS</p>
+    </div>
 
-  <div class="part-block">
-    <p class="underline">2ª PARTE – INSTRUÇÃO</p>
-    ${renderPartLinesHtml(parte2)}
-  </div>
-  <div class="part-block">
-    <p class="underline">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</p>
-    ${renderPartLinesHtml(parte3)}
-  </div>
-  <div class="part-block">
-    <p class="underline">4ª PARTE - JUSTIÇA E DISCIPLINA</p>
-    ${renderPartLinesHtml(parte4)}
-  </div>
+    <p class="service-heading">${escapeHtmlForPrint(formatMilitaryServiceHeading(roster.date))}</p>
 
-  <div class="location">
-    <p>${escapeHtmlForPrint(adit.locationLine)}</p>
-    <p>${escapeHtmlForPrint(formatMilitaryDateUpper(issueDate || roster.date))}</p>
-  </div>
+    <table>
+      <colgroup>
+        <col style="width: 10.5%;" />
+        <col style="width: 39.5%;" />
+        <col style="width: 50%;" />
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Nº</th>
+          <th>NOME</th>
+          <th>POSTO</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rowsHtml}
+      </tbody>
+    </table>
 
-  <div class="signature">
-    ${commanderHtml ? `<p>${commanderHtml}</p>` : ''}
-    ${effectiveCmdRole ? `<p>${escapeHtmlForPrint(effectiveCmdRole)}</p>` : ''}
-  </div>
+    <div class="part-block">
+      <p class="underline">2ª PARTE – INSTRUÇÃO</p>
+      ${renderPartLinesHtml(parte2)}
+    </div>
+    <div class="part-block">
+      <p class="underline">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</p>
+      ${renderPartLinesHtml(parte3)}
+    </div>
+    <div class="part-block">
+      <p class="underline">4ª PARTE - JUSTIÇA E DISCIPLINA</p>
+      ${renderPartLinesHtml(parte4)}
+    </div>
 
+    <div class="location">
+      <p>${escapeHtmlForPrint(adit.locationLine)}</p>
+      <p>${escapeHtmlForPrint(formatMilitaryDateUpper(issueDate || roster.date))}</p>
+    </div>
+
+    <div class="signature">
+      ${commanderHtml ? `<p>${commanderHtml}</p>` : ''}
+      ${effectiveCmdRole ? `<p>${escapeHtmlForPrint(effectiveCmdRole)}</p>` : ''}
+    </div>
+  </div>
+${
+  autoPrint
+    ? `
   <script>
     window.addEventListener('load', function() {
       setTimeout(function() { window.print(); }, 250);
     });
-  </script>
+  </script>`
+    : ''
+}
 </body>
 </html>`;
 
-  const printWin = window.open('', '_blank', 'width=850,height=1050');
-  if (!printWin) return false;
-  printWin.document.open();
-  printWin.document.write(html);
-  printWin.document.close();
+  let printWin: Window | null = null;
+  try {
+    printWin = window.open('', '_blank', 'width=850,height=1050');
+  } catch {
+    printWin = null;
+  }
+
+  if (printWin) {
+    printWin.document.open();
+    printWin.document.write(buildHtml(true));
+    printWin.document.close();
+    return true;
+  }
+
+  // Fallback for popup-blocked browsers / standalone PWAs / mobile WebViews
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
+
+  document.body.appendChild(iframe);
+
+  const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+  if (!iframeDoc) {
+    if (iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe);
+    }
+    return false;
+  }
+
+  let printed = false;
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    if (iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe);
+    }
+  };
+
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    try {
+      iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
+      iframe.contentWindow?.focus();
+      iframe.contentWindow?.print();
+      window.setTimeout(cleanup, 60000);
+    } catch {
+      cleanup();
+    }
+  };
+
+  iframe.addEventListener('load', () => window.setTimeout(triggerPrint, 100), { once: true });
+  iframeDoc.open();
+  iframeDoc.write(buildHtml(false));
+  iframeDoc.close();
+  window.setTimeout(triggerPrint, 500);
   return true;
 }

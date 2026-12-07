@@ -334,8 +334,10 @@ export function SettingsView({
     const a = document.createElement('a');
     a.href = url;
     a.download = `sargenteacao-backup-${todayISO()}.json`;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     onMarkBackupExported?.();
     onNotify('Backup JSON baixado com sucesso.');
   };
@@ -376,7 +378,7 @@ export function SettingsView({
 
       {/* Section 1: Post Templates */}
       <section className="bg-surface border border-line rounded-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-line">
+        <div className="px-4 sm:px-5 py-4 border-b border-line">
           <h2 className="text-base font-display font-semibold text-ink">
             Postos de Serviço
           </h2>
@@ -385,9 +387,9 @@ export function SettingsView({
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-line">
+        <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-line">
           {/* Existing Post Templates */}
-          <div className="lg:col-span-7 divide-y divide-line">
+          <div className="md:col-span-6 lg:col-span-7 divide-y divide-line min-w-0">
             {data.postTemplates.length === 0 ? (
               <p className="p-6 text-xs text-ink-muted text-center">
                 Nenhum posto padrão cadastrado. Crie um posto no formulário ao lado.
@@ -398,18 +400,18 @@ export function SettingsView({
                 return (
                   <div
                     key={tpl.id}
-                    className={`px-5 py-3.5 flex items-center justify-between gap-3 transition-colors ${
+                    className={`px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row md:flex-col lg:flex-row sm:items-center md:items-stretch lg:items-center justify-between gap-2.5 sm:gap-3 transition-colors ${
                       isSelected ? 'bg-olive-soft/70' : 'hover:bg-canvas/60'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink break-words">
                         {tpl.name}
                         {isSelected && (
                           <span className="ml-2 text-xs font-medium text-olive">· Editando</span>
                         )}
                       </p>
-                      <p className="text-xs text-ink-secondary mt-0.5">
+                      <p className="text-xs text-ink-secondary mt-0.5 break-words">
                         Graduações: <strong className="text-ink">{tpl.allowedRanks.join(', ')}</strong>
                       </p>
                       <p className="text-xs font-mono tabular-nums text-ink-muted mt-0.5">
@@ -419,12 +421,12 @@ export function SettingsView({
                         {tpl.defaultVermelhaSlots === 1 ? 'vaga' : 'vagas'}
                       </p>
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => startEditTemplate(tpl)}
                         title={`Editar posto ${tpl.name}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
+                        className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
                         aria-label={`Editar ${tpl.name}`}
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -438,7 +440,7 @@ export function SettingsView({
                           onNotify(`Posto "${tpl.name}" removido dos modelos.`);
                         }}
                         title={`Excluir posto ${tpl.name}`}
-                        className="p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
+                        className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
                         aria-label={`Excluir ${tpl.name}`}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -451,7 +453,7 @@ export function SettingsView({
           </div>
 
           {/* Add / Edit Post Template Form */}
-          <form onSubmit={handleSubmitTemplate} className="lg:col-span-5 p-5 space-y-4 bg-canvas/35">
+          <form onSubmit={handleSubmitTemplate} className="md:col-span-6 lg:col-span-5 p-4 sm:p-5 space-y-4 bg-canvas/35 min-w-0">
             <h3 className="text-sm font-display font-semibold text-ink">
               {editingTplId ? 'Editar Posto' : 'Novo Posto'}
             </h3>
@@ -466,7 +468,7 @@ export function SettingsView({
                 value={tplName}
                 onChange={(e) => setTplName(e.target.value)}
                 placeholder="Ex.: Cabo de Dia, Plantão da Companhia"
-                className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
             </div>
 
@@ -490,7 +492,7 @@ export function SettingsView({
                             : [...prev, r.code]
                         )
                       }
-                      className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${
+                      className={`inline-flex items-center justify-center min-h-[40px] lg:min-h-0 px-3 py-1.5 lg:px-2.5 lg:py-1 text-xs font-medium rounded border transition-colors ${
                         active
                           ? 'bg-olive text-white border-olive'
                           : 'bg-surface text-ink-secondary border-line hover:text-ink'
@@ -503,8 +505,8 @@ export function SettingsView({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Vagas na Branca
                 </label>
@@ -514,10 +516,10 @@ export function SettingsView({
                   max={30}
                   value={tplBranca}
                   onChange={(e) => setTplBranca(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Vagas na Vermelha
                 </label>
@@ -527,24 +529,24 @@ export function SettingsView({
                   max={30}
                   value={tplVermelha}
                   onChange={(e) => setTplVermelha(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-full px-3 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-2 pt-1">
               {editingTplId && (
                 <button
                   type="button"
                   onClick={resetTemplateForm}
-                  className="px-3 py-2 text-xs font-medium border border-line rounded-md text-ink-secondary hover:text-ink bg-surface"
+                  className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center px-3 py-2 text-xs font-medium border border-line rounded-md text-ink-secondary hover:text-ink bg-surface"
                 >
                   Cancelar
                 </button>
               )}
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
+                className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover"
               >
                 {editingTplId ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
                 <span>{editingTplId ? 'Atualizar Posto' : 'Salvar Posto'}</span>
@@ -555,10 +557,10 @@ export function SettingsView({
       </section>
 
       {/* Section 2: Impediment Tags & Custom Ranks */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         {/* Impediment Tags */}
-        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
-          <div>
+        <section className="bg-surface border border-line rounded-md p-4 sm:p-5 flex flex-col justify-between space-y-4 min-w-0">
+          <div className="min-w-0">
             <h2 className="text-base font-display font-semibold text-ink">
               Etiquetas de Impedimento
             </h2>
@@ -566,7 +568,7 @@ export function SettingsView({
               Defina se cada etiqueta impede todos os serviços ou apenas postos específicos.
             </p>
 
-            <div className="mt-4 divide-y divide-line border border-line rounded-md">
+            <div className="mt-4 divide-y divide-line border border-line rounded-md overflow-hidden">
               {data.tags.map((tag) => {
                 const isEditing = editingTagId === tag.id;
                 const isCustomScope = tag.scope === 'custom_posts';
@@ -576,21 +578,21 @@ export function SettingsView({
                 return (
                   <div
                     key={tag.id}
-                    className={`px-3.5 py-2.5 flex items-center justify-between gap-3 transition-colors ${
+                    className={`px-4 sm:px-5 py-3 flex flex-col sm:flex-row md:flex-col lg:flex-row sm:items-center md:items-stretch lg:items-center justify-between gap-2.5 sm:gap-3 transition-colors ${
                       isEditing ? 'bg-olive-soft/60' : 'hover:bg-canvas/50'
                     }`}
                   >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
                         <ImpedimentTagBadge tag={tag} />
                         {isEditing && (
                           <span className="text-[11px] font-medium text-olive">· Editando</span>
                         )}
                       </div>
                       {tag.description && (
-                        <p className="text-[11px] text-ink-muted mt-1">{tag.description}</p>
+                        <p className="text-[11px] text-ink-muted mt-1 break-words">{tag.description}</p>
                       )}
-                      <p className="text-[11px] text-ink-secondary mt-1">
+                      <p className="text-[11px] text-ink-secondary mt-1 break-words">
                         {!isCustomScope ? (
                           <span>Inapto em todos os serviços</span>
                         ) : (
@@ -611,12 +613,12 @@ export function SettingsView({
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center justify-end gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => startEditTag(tag)}
                         title={`Editar etiqueta ${tag.label}`}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
+                        className="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 min-h-[40px] lg:min-h-[32px] text-xs font-medium border border-line rounded bg-surface text-ink-secondary hover:text-olive hover:border-olive transition-colors"
                         aria-label={`Editar etiqueta ${tag.label}`}
                       >
                         <Pencil className="h-3 w-3" />
@@ -630,7 +632,7 @@ export function SettingsView({
                           onNotify(`Etiqueta "${tag.label}" removida.`);
                         }}
                         title={`Excluir etiqueta ${tag.label}`}
-                        className="p-1.5 text-ink-muted hover:text-vermelha transition-colors"
+                        className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors"
                         aria-label={`Remover etiqueta ${tag.label}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -651,26 +653,26 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={resetTagForm}
-                  className="text-xs text-ink-muted hover:text-ink"
+                  className="min-h-[40px] lg:min-h-0 inline-flex items-center px-2 text-xs text-ink-muted hover:text-ink"
                 >
                   Cancelar edição
                 </button>
               )}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row gap-2">
               <input
                 type="text"
                 required
                 value={tagLabel}
                 onChange={(e) => setTagLabel(e.target.value)}
                 placeholder="Ex.: Restrição Física, Sem Armamento, Baixado..."
-                className="flex-1 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full min-w-0 flex-1 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <select
                 value={tagTone}
                 onChange={(e) => setTagTone(e.target.value as TagTone)}
-                className="px-2.5 py-2 text-xs border border-line rounded-md bg-surface text-ink"
+                className="w-full sm:w-auto md:w-full lg:w-auto px-2.5 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               >
                 <option value="crimson">Vermelho</option>
                 <option value="amber">Âmbar</option>
@@ -696,7 +698,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => setTagScope('all_blocked')}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
+                  className={`min-h-[40px] lg:min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
                     tagScope === 'all_blocked'
                       ? 'bg-surface text-ink shadow-xs border border-line'
                       : 'text-ink-secondary hover:text-ink'
@@ -707,7 +709,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => setTagScope('custom_posts')}
-                  className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
+                  className={`min-h-[40px] lg:min-h-[34px] px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
                     tagScope === 'custom_posts'
                       ? 'bg-surface text-ink shadow-xs border border-line'
                       : 'text-ink-secondary hover:text-ink'
@@ -729,14 +731,14 @@ export function SettingsView({
                       return (
                         <div
                           key={postName}
-                          className="px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                          className="px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
                         >
-                          <span className="font-medium text-ink truncate">{postName}</span>
-                          <div className="inline-flex items-center p-0.5 bg-surface border border-line rounded shrink-0">
+                          <span className="font-medium text-ink min-w-0 flex-1 break-words">{postName}</span>
+                          <div className="inline-flex items-center p-0.5 bg-surface border border-line rounded shrink-0 ml-auto">
                             <button
                               type="button"
                               onClick={() => setPostStatusOnTag(postName, 'apto')}
-                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-[3px] transition-colors ${
+                              className={`min-h-[40px] lg:min-h-[28px] px-3 lg:px-2.5 py-1 inline-flex items-center justify-center text-[11px] font-semibold rounded-[3px] transition-colors ${
                                 !isInapto
                                   ? 'bg-olive text-white'
                                   : 'text-ink-secondary hover:text-ink'
@@ -747,7 +749,7 @@ export function SettingsView({
                             <button
                               type="button"
                               onClick={() => setPostStatusOnTag(postName, 'inapto')}
-                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-[3px] transition-colors ${
+                              className={`min-h-[40px] lg:min-h-[28px] px-3 lg:px-2.5 py-1 inline-flex items-center justify-center text-[11px] font-semibold rounded-[3px] transition-colors ${
                                 isInapto
                                   ? 'bg-vermelha text-white'
                                   : 'text-ink-secondary hover:text-vermelha'
@@ -764,10 +766,10 @@ export function SettingsView({
               )}
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex flex-col sm:flex-row sm:justify-end">
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+                className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center px-4 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
                 {editingTagId ? 'Salvar Etiqueta' : 'Adicionar Etiqueta'}
               </button>
@@ -776,10 +778,10 @@ export function SettingsView({
         </section>
 
         {/* Ranks Configuration */}
-        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
-          <div>
-            <div className="flex items-start justify-between gap-2">
-              <div>
+        <section className="bg-surface border border-line rounded-md p-4 sm:p-5 flex flex-col justify-between space-y-4 min-w-0">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
                 <h2 className="text-base font-display font-semibold text-ink">
                   Graduações e Postos
                 </h2>
@@ -790,7 +792,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={handleRestoreDefaultRanks}
-                className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap shrink-0"
+                className="min-h-[40px] lg:min-h-0 inline-flex items-center text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap shrink-0"
               >
                 Restaurar padrão
               </button>
@@ -800,19 +802,19 @@ export function SettingsView({
               {allRanks.map((r) => (
                 <span
                   key={r.code}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-line rounded bg-canvas/60 text-ink"
+                  className="inline-flex items-center gap-1.5 max-w-full pl-2.5 pr-1 py-0.5 lg:pr-2 lg:py-1 border border-line rounded bg-canvas/60 text-ink"
                 >
-                  <strong>{r.code}</strong>
-                  <span className="text-ink-muted">· {r.label}</span>
+                  <strong className="shrink-0">{r.code}</strong>
+                  <span className="text-ink-muted truncate min-w-0">· {r.label}</span>
                   <button
                     type="button"
                     onClick={() => handleRemoveRank(r.code)}
                     disabled={allRanks.length <= 1}
                     title={`Excluir graduação ${r.code}`}
-                    className="text-ink-muted hover:text-vermelha disabled:opacity-30 ml-0.5 transition-colors"
+                    className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-0 lg:min-w-0 text-ink-muted hover:text-vermelha disabled:opacity-30 ml-0.5 transition-colors shrink-0"
                     aria-label={`Remover ${r.code}`}
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5 lg:h-3 lg:w-3" />
                   </button>
                 </span>
               ))}
@@ -828,25 +830,25 @@ export function SettingsView({
                 Informe a sigla e a descrição, como Asp Of, 2º Ten ou Sd Rec.
               </p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row md:flex-col xl:flex-row gap-2">
               <input
                 type="text"
                 required
                 value={newRankCode}
                 onChange={(e) => setNewRankCode(e.target.value)}
                 placeholder="Sigla, ex.: 2º Ten"
-                className="sm:w-32 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full sm:w-32 md:w-full xl:w-32 min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <input
                 type="text"
                 value={newRankLabel}
                 onChange={(e) => setNewRankLabel(e.target.value)}
                 placeholder="Descrição, ex.: 2º Tenente"
-                className="flex-1 px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full min-w-0 flex-1 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <button
                 type="submit"
-                className="px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
                 Adicionar
               </button>
@@ -856,12 +858,12 @@ export function SettingsView({
       </div>
 
       {/* Section 3: Company Info & Local Backup */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <form
           onSubmit={handleSaveConfig}
-          className="bg-surface border border-line rounded-md p-5 space-y-4 flex flex-col justify-between"
+          className="bg-surface border border-line rounded-md p-4 sm:p-5 space-y-4 flex flex-col justify-between min-w-0"
         >
-          <div className="space-y-4">
+          <div className="space-y-4 min-w-0">
             <div>
               <h2 className="text-base font-display font-semibold text-ink">
                 Subunidade e Interstício
@@ -872,7 +874,7 @@ export function SettingsView({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Subunidade
                 </label>
@@ -880,10 +882,10 @@ export function SettingsView({
                   type="text"
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Organização Militar
                 </label>
@@ -891,14 +893,14 @@ export function SettingsView({
                   type="text"
                   value={unitName}
                   onChange={(e) => setUnitName(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
           </div>
 
-          <div className="flex items-end justify-between gap-4 pt-3 border-t border-line">
-            <div className="w-52">
+          <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row sm:items-end md:items-stretch lg:items-end justify-between gap-3 sm:gap-4 pt-3 border-t border-line">
+            <div className="w-full sm:w-48 md:w-full lg:flex-1 lg:max-w-52 min-w-0">
               <label className="block text-xs font-medium text-ink-secondary mb-1">
                 Interstício Padrão
               </label>
@@ -911,9 +913,9 @@ export function SettingsView({
                   value={defaultIntersticio}
                   onChange={(e) => setDefaultIntersticio(Number(e.target.value) || 0)}
                   aria-label="Interstício padrão em horas"
-                  className="w-full px-3 pr-14 py-2 text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 pr-14 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-ink-muted pointer-events-none">
                   horas
                 </span>
               </div>
@@ -921,7 +923,7 @@ export function SettingsView({
 
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+              className="w-full sm:w-auto md:w-full lg:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap shrink-0"
             >
               <Save className="h-4 w-4" />
               <span>Salvar Dados</span>
@@ -930,8 +932,8 @@ export function SettingsView({
         </form>
 
         {/* Backup & Reset */}
-        <section className="bg-surface border border-line rounded-md p-5 flex flex-col justify-between space-y-4">
-          <div>
+        <section className="bg-surface border border-line rounded-md p-4 sm:p-5 flex flex-col justify-between space-y-4 min-w-0">
+          <div className="min-w-0">
             <h2 className="text-base font-display font-semibold text-ink">
               Dados Locais e Backup
             </h2>
@@ -939,11 +941,11 @@ export function SettingsView({
               Todos os registros ficam armazenados exclusivamente neste navegador. Exporte cópias em JSON para segurança ou transferência de computador.
             </p>
 
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-col sm:flex-row md:flex-col xl:flex-row flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={handleExportJson}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
                 <Download className="h-4 w-4" />
                 <span>Exportar Backup</span>
@@ -952,7 +954,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium border border-line bg-surface text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
               >
                 <Upload className="h-4 w-4" />
                 <span>Importar Backup</span>
@@ -976,11 +978,11 @@ export function SettingsView({
                 Zere o banco local ou restaure o efetivo padrão de demonstração com 86 Cadetes 1º Ano.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-col sm:flex-row md:flex-col xl:flex-row flex-wrap sm:items-center md:items-stretch xl:items-center gap-2.5">
               <button
                 type="button"
                 onClick={() => setConfirmResetMode('empty')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-vermelha-line text-vermelha rounded-md hover:bg-vermelha-soft whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[40px] lg:min-h-[34px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-vermelha-line text-vermelha rounded-md hover:bg-vermelha-soft whitespace-nowrap"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Limpar Todos os Dados</span>
@@ -988,7 +990,7 @@ export function SettingsView({
               <button
                 type="button"
                 onClick={() => setConfirmResetMode('demo')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line text-ink-secondary hover:text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[40px] lg:min-h-[34px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-line text-ink-secondary hover:text-ink rounded-md hover:bg-surface-muted whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Restaurar Efetivo Padrão</span>
@@ -996,8 +998,8 @@ export function SettingsView({
             </div>
 
             {confirmResetMode && (
-              <div className="p-3 rounded-md bg-alerta-soft border border-alerta-line flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <span className="text-ink font-medium">
+              <div className="p-3 rounded-md bg-alerta-soft border border-alerta-line flex flex-col sm:flex-row md:flex-col xl:flex-row sm:items-center md:items-stretch xl:items-center justify-between gap-2.5 text-xs">
+                <span className="text-ink font-medium min-w-0 break-words">
                   {confirmResetMode === 'empty'
                     ? 'Isso apagará todo o efetivo e histórico atual para começar do zero. Confirmar?'
                     : 'Isso restaurará os 86 Cadetes 1º Ano com todas as etiquetas da 3ª Cia e limpará o histórico atual. Confirmar?'}
@@ -1015,14 +1017,14 @@ export function SettingsView({
                       }
                       setConfirmResetMode(null);
                     }}
-                    className="px-2.5 py-1 font-semibold bg-vermelha text-white rounded"
+                    className="flex-1 sm:flex-initial md:flex-1 xl:flex-initial min-h-[40px] lg:min-h-[32px] inline-flex items-center justify-center px-3 py-1.5 font-semibold bg-vermelha text-white rounded whitespace-nowrap"
                   >
                     Sim, confirmar
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmResetMode(null)}
-                    className="px-2.5 py-1 border border-line bg-surface text-ink rounded"
+                    className="flex-1 sm:flex-initial md:flex-1 xl:flex-initial min-h-[40px] lg:min-h-[32px] inline-flex items-center justify-center px-3 py-1.5 border border-line bg-surface text-ink rounded whitespace-nowrap"
                   >
                     Cancelar
                   </button>
@@ -1038,10 +1040,10 @@ export function SettingsView({
         onSubmit={handleSaveAditamento}
         className="bg-surface border border-line rounded-md overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
+        <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
             <FileText className="h-5 w-5 text-olive mt-0.5 shrink-0" />
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-display font-semibold text-ink">
                 Modelo do Aditamento
               </h2>
@@ -1054,17 +1056,17 @@ export function SettingsView({
           <button
             type="button"
             onClick={handleResetAditamentoDefaults}
-            className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center"
+            className="min-h-[40px] lg:min-h-0 inline-flex items-center text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center shrink-0"
           >
             Restaurar padrão AMAN
           </button>
         </div>
 
-        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-6">
           {/* Header & Location */}
-          <div className="lg:col-span-7 space-y-4">
+          <div className="md:col-span-6 lg:col-span-7 space-y-4 min-w-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Ministério
                 </label>
@@ -1072,10 +1074,10 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.ministryLine}
                   onChange={(e) => setAditDraft((p) => ({ ...p, ministryLine: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Força
                 </label>
@@ -1083,10 +1085,10 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.forceLine}
                   onChange={(e) => setAditDraft((p) => ({ ...p, forceLine: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Organização Militar
                 </label>
@@ -1094,10 +1096,10 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.omLine}
                   onChange={(e) => setAditDraft((p) => ({ ...p, omLine: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Subtítulo da OM
                 </label>
@@ -1105,10 +1107,10 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.omSubtitle}
                   onChange={(e) => setAditDraft((p) => ({ ...p, omSubtitle: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Curso ou Batalhão
                 </label>
@@ -1116,10 +1118,10 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.courseLine}
                   onChange={(e) => setAditDraft((p) => ({ ...p, courseLine: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Subunidade
                 </label>
@@ -1134,13 +1136,13 @@ export function SettingsView({
                       commanderRole: deriveCommanderRoleFromCompany(p.commanderRole, nextCompany),
                     }));
                   }}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-line grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-1">
+            <div className="pt-3 border-t border-line grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 md:col-span-1 lg:col-span-2 xl:col-span-1 min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Local de Expedição
                 </label>
@@ -1148,11 +1150,11 @@ export function SettingsView({
                   type="text"
                   value={aditDraft.locationLine}
                   onChange={(e) => setAditDraft((p) => ({ ...p, locationLine: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Exibido no rodapé.</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Número Base
                 </label>
@@ -1166,11 +1168,11 @@ export function SettingsView({
                       baseNumber: Math.max(1, Number(e.target.value) || 1),
                     }))
                   }
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Início da numeração.</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Data de Referência
                 </label>
@@ -1178,7 +1180,7 @@ export function SettingsView({
                   type="date"
                   value={aditDraft.baseDate}
                   onChange={(e) => setAditDraft((p) => ({ ...p, baseDate: e.target.value }))}
-                  className="w-full px-3 py-2 text-xs font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 max-w-full px-3 py-2 text-base sm:text-sm font-mono tabular-nums border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Data do número base.</p>
               </div>
@@ -1186,9 +1188,9 @@ export function SettingsView({
           </div>
 
           {/* Commander Signature & Brasão */}
-          <div className="lg:col-span-5 space-y-4">
+          <div className="md:col-span-6 lg:col-span-5 space-y-4 min-w-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Nome Completo do Comandante
                 </label>
@@ -1199,10 +1201,10 @@ export function SettingsView({
                     setAditDraft((p) => ({ ...p, commanderFullName: e.target.value }))
                   }
                   placeholder="Ex.: Rodrigo Ayres Chaves"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Nome de Guerra
                 </label>
@@ -1213,11 +1215,11 @@ export function SettingsView({
                     setAditDraft((p) => ({ ...p, commanderWarName: e.target.value }))
                   }
                   placeholder="Ex.: Ayres"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Destacado em negrito.</p>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Posto
                 </label>
@@ -1226,11 +1228,11 @@ export function SettingsView({
                   value={aditDraft.commanderRank}
                   onChange={(e) => setAditDraft((p) => ({ ...p, commanderRank: e.target.value }))}
                   placeholder="Ex.: Cap"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Destacado em negrito.</p>
               </div>
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-2 min-w-0">
                 <label className="block text-xs font-medium text-ink-secondary mb-1">
                   Cargo ou Função
                 </label>
@@ -1239,14 +1241,14 @@ export function SettingsView({
                   value={aditDraft.commanderRole}
                   onChange={(e) => setAditDraft((p) => ({ ...p, commanderRole: e.target.value }))}
                   placeholder="Ex.: Cmt 3ª Cia C Bas"
-                  className="w-full px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                  className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
                 />
                 <p className="text-[11px] text-ink-muted mt-1">Segunda linha da assinatura.</p>
               </div>
             </div>
 
             {/* Signature & Brasão Preview */}
-            <div className="p-3.5 rounded-md border border-line bg-canvas/50 flex items-center justify-between gap-4">
+            <div className="p-3.5 rounded-md border border-line bg-canvas/50 flex flex-col sm:flex-row md:flex-col xl:flex-row sm:items-center md:items-stretch xl:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <img
                   src={aditDraft.customBrasaoDataUrl || './brasao-republica.png'}
@@ -1268,7 +1270,7 @@ export function SettingsView({
                 <button
                   type="button"
                   onClick={() => brasaoInputRef.current?.click()}
-                  className="px-2.5 py-1.5 text-[11px] font-medium border border-line rounded bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
+                  className="min-h-[40px] lg:min-h-[32px] inline-flex items-center justify-center px-3 py-1.5 text-[11px] font-medium border border-line rounded bg-surface text-ink hover:border-olive hover:text-olive transition-colors whitespace-nowrap"
                 >
                   Trocar Brasão
                 </button>
@@ -1281,7 +1283,7 @@ export function SettingsView({
                       onUpdateConfig({ aditamento: next });
                       onNotify('Brasão padrão restaurado.');
                     }}
-                    className="text-[11px] text-ink-muted hover:text-vermelha text-center"
+                    className="min-h-[40px] lg:min-h-0 inline-flex items-center justify-center text-[11px] text-ink-muted hover:text-vermelha text-center"
                   >
                     Usar padrão
                   </button>
@@ -1298,10 +1300,10 @@ export function SettingsView({
           </div>
         </div>
 
-        <div className="px-5 py-3.5 bg-canvas/35 border-t border-line flex justify-end">
+        <div className="px-4 sm:px-5 py-3.5 bg-canvas/35 border-t border-line flex flex-col sm:flex-row sm:justify-end">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+            className="w-full sm:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
           >
             <Save className="h-4 w-4" />
             <span>Salvar Modelo</span>
@@ -1311,10 +1313,10 @@ export function SettingsView({
 
       {/* Section 5: Calendário de Feriados */}
       <section className="bg-surface border border-line rounded-md overflow-hidden">
-        <div className="px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start gap-2.5">
+        <div className="px-4 sm:px-5 py-4 border-b border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
             <Calendar className="h-5 w-5 text-vermelha mt-0.5 shrink-0" />
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-display font-semibold text-ink">
                 Calendário de Feriados
               </h2>
@@ -1327,59 +1329,69 @@ export function SettingsView({
           <button
             type="button"
             onClick={handleRestoreDefaultHolidays}
-            className="text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center"
+            className="min-h-[40px] lg:min-h-0 inline-flex items-center text-xs font-medium text-ink-muted hover:text-olive whitespace-nowrap self-start sm:self-center shrink-0"
           >
             Restaurar feriados nacionais
           </button>
         </div>
 
-        <div className="p-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7">
-            <div className="flex flex-wrap gap-2">
-              {holidays.map((h) => {
-                const dateLabel = h.recurring
-                  ? `${h.date.slice(3, 5)}/${h.date.slice(0, 2)}`
-                  : formatDateBR(h.date);
-                return (
-                  <span
-                    key={h.id}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-line rounded bg-canvas/60 text-ink"
-                  >
-                    <span className="font-mono text-vermelha font-semibold">{dateLabel}</span>
-                    <span>· {h.name}</span>
-                    {h.recurring && (
-                      <span className="text-[10px] font-medium text-ink-muted uppercase tracking-wide">
-                        · Anual
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveHoliday(h.id)}
-                      className="text-ink-muted hover:text-vermelha ml-0.5 transition-colors"
-                      aria-label={`Remover feriado ${h.name}`}
+        <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-6">
+          <div className="md:col-span-6 lg:col-span-7 min-w-0">
+            <div className="divide-y divide-line border border-line rounded-md overflow-hidden">
+              {holidays.length === 0 ? (
+                <p className="p-4 text-xs text-ink-muted text-center">
+                  Nenhum feriado cadastrado.
+                </p>
+              ) : (
+                holidays.map((h) => {
+                  const dateLabel = h.recurring
+                    ? `${h.date.slice(3, 5)}/${h.date.slice(0, 2)}`
+                    : formatDateBR(h.date);
+                  return (
+                    <div
+                      key={h.id}
+                      className="px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3 bg-canvas/35 hover:bg-canvas/70 transition-colors"
                     >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  </span>
-                );
-              })}
+                      <div className="min-w-0 flex-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs">
+                        <span className="font-mono text-vermelha font-semibold shrink-0">
+                          {dateLabel}
+                        </span>
+                        <span className="font-medium text-ink min-w-0 break-words">{h.name}</span>
+                        {h.recurring && (
+                          <span className="text-[10px] font-medium text-ink-muted uppercase tracking-wide shrink-0">
+                            · Anual
+                          </span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveHoliday(h.id)}
+                        className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] lg:min-h-[32px] lg:min-w-[32px] p-1.5 text-ink-muted hover:text-vermelha rounded transition-colors shrink-0"
+                        aria-label={`Remover feriado ${h.name}`}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
 
-          <form onSubmit={handleAddHoliday} className="lg:col-span-5 space-y-3">
+          <form onSubmit={handleAddHoliday} className="md:col-span-6 lg:col-span-5 space-y-3 min-w-0">
             <div>
               <p className="text-xs font-semibold text-ink">Adicionar Feriado</p>
               <p className="text-[11px] text-ink-muted">
                 Inclua feriados locais ou pontos facultativos da guarnição.
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-2.5">
               <input
                 type="date"
                 required
                 value={holDate}
                 onChange={(e) => setHolDate(e.target.value)}
-                className="px-3 py-2 text-xs font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full min-w-0 max-w-full px-3 py-2 text-base sm:text-sm font-mono border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
               <input
                 type="text"
@@ -1387,22 +1399,22 @@ export function SettingsView({
                 value={holName}
                 onChange={(e) => setHolName(e.target.value)}
                 placeholder="Ex.: Aniversário da OM"
-                className="px-3 py-2 text-xs border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
+                className="w-full min-w-0 px-3 py-2 text-base sm:text-sm border border-line rounded-md bg-surface text-ink focus:outline-none focus:border-olive"
               />
             </div>
-            <div className="flex items-center justify-between gap-2">
-              <label className="inline-flex items-center gap-1.5 text-xs text-ink-secondary cursor-pointer select-none">
+            <div className="flex flex-col sm:flex-row md:flex-col xl:flex-row sm:items-center md:items-stretch xl:items-center justify-between gap-2.5">
+              <label className="inline-flex items-center gap-2 min-h-[40px] lg:min-h-0 text-xs text-ink-secondary cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={holRecurring}
                   onChange={(e) => setHolRecurring(e.target.checked)}
-                  className="rounded border-line-strong text-olive focus:ring-olive"
+                  className="h-4 w-4 rounded border-line-strong text-olive focus:ring-olive"
                 />
                 <span>Repete todo ano</span>
               </label>
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
+                className="w-full sm:w-auto md:w-full xl:w-auto min-h-[42px] sm:min-h-[38px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-olive text-white rounded-md hover:bg-olive-hover whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Adicionar Feriado</span>
